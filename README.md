@@ -8,9 +8,9 @@ step, relative paths only.
 
 ```
 My Website/
-├── index.html      # Page structure, inline SVG landscape and koi pond
+├── index.html      # Page structure, inline SVG landscape, ASCII koi canvas
 ├── css/style.css   # Design tokens, glass effect, layout and CSS motion
-├── js/script.js    # Side-nav state + ambient motion (parallax, petals, koi, splash)
+├── js/script.js    # POND config, ASCII koi engine, side-nav + ambient motion
 └── README.md       # This file
 ```
 
@@ -69,10 +69,14 @@ JavaScript (`js/script.js`):
   interpolates towards the target so it never steps.
 - **Petals** - `PETALS_DESKTOP` (10) and `PETALS_MOBILE` (5) set the
   count; each petal randomises its own size, fall speed and sway.
-- **Koi** - `KOI_PATHS` gives each fish a lane (`ny`), straight-run
-  `length`, `speed` (viewBox units per second), direction, `size` and
-  `wave` speed. `TURN_EASING` (5) controls how quickly the heading
-  settles into a turn.
+- **ASCII koi pond** - the `POND` object at the top of `js/script.js`
+  holds the cell size (12px, 15px on phones), fish count (5, 4 on
+  phones), base speed (24px/s), turn rate (60 deg/s) and colours.
+  Each fish is a waving spine with a tapered body, fins and a flowing
+  tail, steered by wander, edge, separation and pointer forces, then
+  rasterised onto a character grid with pre-rendered tiles.
+- **Pond interaction** - koi drift away from the mouse or a tap, and
+  clicking the pond adds an ASCII ripple ring.
 - **Splash** - played once each time the pond leaves the screen
   upwards, and re-armed only when it is back in view; the droplet and
   ripple counts live in `playSplash()`.
@@ -88,8 +92,8 @@ stay 44px, and the page reserves space so the rail never covers content.
 One `requestAnimationFrame` loop drives the JS motion. It stops when
 the tab is hidden, and `html.is-paused` pauses the CSS animations.
 With `prefers-reduced-motion: reduce`, the scene is still and complete:
-no loop runs, petals and koi are placed statically, and the splash
-never plays.
+no loop runs, petals are placed statically, the pond paints one still
+frame, and the splash never plays.
 
 ## Deployment
 

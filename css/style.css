@@ -6,8 +6,8 @@
    Motion lives in three places:
      - CSS keyframes: mountain drift, mist drift, sun breathing,
        glass shine, hero entrance, splash droplets/ripples.
-     - JS (js/script.js): mountain parallax, falling petals, koi paths,
-       pond splash trigger.
+     - JS (js/script.js): mountain parallax, falling petals, the
+       ASCII koi pond, pond splash trigger.
      - Everything pauses when the tab is hidden (html.is-paused).
    ========================================================= */
 
@@ -67,6 +67,9 @@
   --font-sans:
     "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial,
     "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-mono:
+    "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -463,6 +466,7 @@ html.is-paused *::after {
 
 /* ---------------------------------------------------------
    Koi pond (bottom of the hero)
+   The ASCII koi are drawn on this canvas by js/script.js.
    --------------------------------------------------------- */
 .koi-pond {
   position: absolute;
@@ -471,15 +475,8 @@ html.is-paused *::after {
   left: 0;
   z-index: 0;
   width: 100%;
-  height: clamp(90px, 18vh, 170px);
-  pointer-events: none;
-}
-
-/* Tail pivot for the JS-driven sway (no CSS animation here:
-   the tail lags the body wave in js/script.js). */
-.koi__tail {
-  transform-box: fill-box;
-  transform-origin: 100% 50%;
+  height: clamp(140px, 26vh, 240px);
+  touch-action: pan-y; /* taps ripple, vertical scrolling still works */
 }
 
 /* ---------------------------------------------------------
@@ -493,19 +490,52 @@ html.is-paused *::after {
   right: 0;
   left: 0;
   z-index: 30;
-  height: 9rem;
+  height: 10rem;
   overflow: hidden;
   pointer-events: none;
+}
+
+/* Faint wave line hugging the top edge. */
+.splash__edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  letter-spacing: 0.4em;
+  color: var(--color-jade);
+  white-space: nowrap;
+  opacity: 0;
+  animation: splash-edge 1s var(--ease-out) forwards;
+}
+
+@keyframes splash-edge {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  20% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .splash__drop {
   position: absolute;
   top: -8px;
   left: var(--x, 50%);
-  width: var(--size, 7px);
-  height: calc(var(--size, 7px) * 1.2);
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-  background: linear-gradient(180deg, var(--color-pale-sky), var(--color-jade));
+  display: grid;
+  place-items: center;
+  width: var(--size, 10px);
+  height: var(--size, 10px);
+  font-family: var(--font-mono);
+  font-size: calc(var(--size, 10px) * 0.9);
+  line-height: 1;
+  color: #93b9cb; /* readable pale blue */
+  background: rgba(220, 235, 245, 0.22);
   opacity: 0;
   animation: splash-drop 1s var(--ease-out) var(--delay, 0s) forwards;
 }
@@ -531,10 +561,11 @@ html.is-paused *::after {
   position: absolute;
   top: 0;
   left: var(--x, 50%);
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid var(--color-pale-sky);
-  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  letter-spacing: 0.35em;
+  color: #93b9cb;
+  white-space: nowrap;
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.3);
   animation: splash-ripple 1.1s var(--ease-out) var(--delay, 0s) forwards;
@@ -691,15 +722,13 @@ html.is-paused *::after {
   position: absolute;
   top: 0;
   left: 0;
-  width: 10px;
-  height: 8px;
-  border-radius: 100% 0 100% 0;
-  background: linear-gradient(
-    135deg,
-    rgba(200, 69, 58, 0.4),
-    rgba(200, 69, 58, 0.12)
-  );
-  opacity: 0.55;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  line-height: 1;
+  color: rgba(200, 69, 58, 0.55);
+  background: rgba(200, 69, 58, 0.07);
+  opacity: 0.7;
   will-change: transform;
 }
 
@@ -729,6 +758,7 @@ html.is-paused *::after {
   .hero__name,
   .hero__tagline,
   .seal,
+  .splash__edge,
   .splash__drop,
   .splash__ripple {
     animation: none !important;
