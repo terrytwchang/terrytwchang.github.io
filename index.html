@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#FAF8F3" />
+  <meta name="description" content="A one-page About Me site for Terry Chang: a little ink, a little glass, a lot of whitespace." />
+  <title>Terry Chang &middot; About Me</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- =========================================================
+       Decorative background: misty mountains + soft red sun.
+       Inline SVG only - no external images.
+
+       Animation hooks:
+         .ink-scape__sun-glow        breathing glow (CSS)
+         .ink-scape__sun-seam        faint tennis-ball seam
+         .ink-scape__parallax        JS parallax wrapper (data-parallax = depth)
+         .ink-scape__drift--far      slowest drift (CSS)
+         .ink-scape__drift--mid      mid drift (CSS)
+         .ink-scape__drift--near     fastest drift (CSS)
+         .ink-scape__mist-track      seamless horizontal mist drift (CSS)
+       ========================================================= -->
+  <svg class="ink-scape" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice"
+       aria-hidden="true" focusable="false">
+    <defs>
+      <!-- Airy sky wash: warm white into a pale sky. -->
+      <linearGradient id="sky-wash" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FAF8F3" />
+        <stop offset="0.55" stop-color="#F5F6F2" />
+        <stop offset="1" stop-color="#DCEBF5" stop-opacity="0.5" />
+      </linearGradient>
+
+      <!-- Soft glow behind the sun. -->
+      <radialGradient id="sun-glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#C8453A" stop-opacity="0.32" />
+        <stop offset="0.6" stop-color="#C8453A" stop-opacity="0.1" />
+        <stop offset="1" stop-color="#C8453A" stop-opacity="0" />
+      </radialGradient>
+
+      <!-- Mist band: transparent at both edges, warm white in the middle. -->
+      <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FAF8F3" stop-opacity="0" />
+        <stop offset="0.5" stop-color="#FAF8F3" stop-opacity="0.85" />
+        <stop offset="1" stop-color="#FAF8F3" stop-opacity="0" />
+      </linearGradient>
+
+      <!-- Soft mist puff (radial, so no expensive blur filter is needed). -->
+      <radialGradient id="mist-puff" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#FAF8F3" stop-opacity="0.8" />
+        <stop offset="0.6" stop-color="#FAF8F3" stop-opacity="0.35" />
+        <stop offset="1" stop-color="#FAF8F3" stop-opacity="0" />
+      </radialGradient>
+
+      <!-- Keeps the sun seam inside the disc. -->
+      <clipPath id="sun-clip">
+        <circle cx="1080" cy="250" r="86" />
+      </clipPath>
+
+      <!-- One half of the drifting mist. It is reused 1440 units apart
+           so the loop can wrap with no visible jump. -->
+      <g id="mist-half">
+        <ellipse cx="180" cy="640" rx="330" ry="54" fill="url(#mist-puff)" opacity="0.85" />
+        <ellipse cx="640" cy="720" rx="390" ry="46" fill="url(#mist-puff)" opacity="0.8" />
+        <ellipse cx="1080" cy="660" rx="350" ry="56" fill="url(#mist-puff)" opacity="0.75" />
+        <ellipse cx="1360" cy="760" rx="310" ry="44" fill="url(#mist-puff)" opacity="0.7" />
+      </g>
+    </defs>
+
+    <!-- Sky -->
+    <rect width="1440" height="900" fill="url(#sky-wash)" />
+
+    <!-- Sun: breathing glow + soft red disc + faint tennis-ball seam -->
+    <g class="ink-scape__sun">
+      <circle class="ink-scape__sun-glow" cx="1080" cy="250" r="230" fill="url(#sun-glow)" />
+      <circle cx="1080" cy="250" r="86" fill="#C8453A" opacity="0.8" />
+      <g class="ink-scape__sun-seam" clip-path="url(#sun-clip)"
+         fill="none" stroke="#FAF8F3" stroke-width="2" opacity="0.28">
+        <path d="M1002 214 C1036 236 1036 264 1002 286" />
+        <path d="M1158 214 C1124 236 1124 264 1158 286" />
+      </g>
+    </g>
+
+    <!-- Far range: the faintest ink.
+         outer <g> = JS parallax, inner <g> = CSS drift. -->
+    <g class="ink-scape__parallax" data-parallax="0.25">
+      <g class="ink-scape__drift ink-scape__drift--far">
+        <path class="ink-scape__range ink-scape__range--far"
+              d="M-120 650 C60 575 230 605 340 560 C450 515 540 575 650 545 C760 515 850 560 960 530 C1080 495 1180 545 1290 520 C1360 505 1420 528 1560 505 L1560 900 L-120 900 Z"
+              fill="#1F2430" opacity="0.09" />
+      </g>
+    </g>
+
+    <!-- Mist between far and mid ranges -->
+    <rect x="0" y="560" width="1440" height="220" fill="url(#mist)" />
+
+    <!-- Mid range: a whisper of jade -->
+    <g class="ink-scape__parallax" data-parallax="0.5">
+      <g class="ink-scape__drift ink-scape__drift--mid">
+        <path class="ink-scape__range ink-scape__range--mid"
+              d="M-120 725 C60 660 270 695 390 650 C510 605 620 670 740 635 C870 598 980 655 1100 625 C1220 595 1340 650 1560 610 L1560 900 L-120 900 Z"
+              fill="#8FBFA8" opacity="0.18" />
+      </g>
+    </g>
+
+    <!-- Mist between mid and near ranges -->
+    <rect x="0" y="680" width="1440" height="200" fill="url(#mist)" />
+
+    <!-- Near range: stronger ink foreground -->
+    <g class="ink-scape__parallax" data-parallax="0.85">
+      <g class="ink-scape__drift ink-scape__drift--near">
+        <path class="ink-scape__range ink-scape__range--near"
+              d="M-120 810 C80 745 310 780 450 735 C590 690 710 755 850 720 C990 685 1110 740 1250 705 C1350 680 1420 708 1560 692 L1560 900 L-120 900 Z"
+              fill="#1F2430" opacity="0.16" />
+      </g>
+    </g>
+
+    <!-- Foreground mist wash keeps the bottom airy -->
+    <rect x="0" y="780" width="1440" height="120" fill="url(#mist)" />
+
+    <!-- Drifting mist: two identical halves, 1440 units apart,
+         sliding exactly one period so the loop never jumps. -->
+    <g class="ink-scape__mist" aria-hidden="true">
+      <g class="ink-scape__mist-track">
+        <use href="#mist-half" />
+        <use href="#mist-half" transform="translate(1440 0)" />
+      </g>
+    </g>
+  </svg>
+
+  <!-- Falling petals are generated here by js/script.js -->
+  <div class="petals" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       Side navigation: vertical rail on the far right.
+       Rest state: short bars + small labels.
+       Hover / keyboard focus: expands into a glass panel.
+       ========================================================= -->
+  <nav class="side-nav glass" aria-label="Primary">
+    <a class="side-nav__link" href="#about">
+      <span class="side-nav__label">About</span>
+      <span class="side-nav__bar" aria-hidden="true"></span>
+    </a>
+    <a class="side-nav__link" href="#hobbies">
+      <span class="side-nav__label">Hobbies</span>
+      <span class="side-nav__bar" aria-hidden="true"></span>
+    </a>
+    <a class="side-nav__link" href="#contact">
+      <span class="side-nav__label">Contact</span>
+      <span class="side-nav__bar" aria-hidden="true"></span>
+    </a>
+  </nav>
+
+  <!-- Splash overlay: filled by JS when the pond scrolls out of view -->
+  <div class="splash" aria-hidden="true"></div>
+
+  <main id="main" tabindex="-1">
+    <!-- =======================================================
+         Hero
+         ======================================================= -->
+    <section class="hero" aria-labelledby="hero-title">
+      <!-- Koi pond: decorative, sits at the bottom of the hero.
+           Positions, heading, body wave and tail lag are driven by
+           js/script.js.
+           Initial transform attributes keep it sensible without JS. -->
+      <svg class="koi-pond" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice"
+           aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="pond-water" cx="50%" cy="50%" r="60%">
+            <stop offset="0" stop-color="#DCEBF5" stop-opacity="0.55" />
+            <stop offset="1" stop-color="#DCEBF5" stop-opacity="0.12" />
+          </radialGradient>
+        </defs>
+
+        <!-- Water surface + still ripples -->
+        <ellipse cx="600" cy="178" rx="540" ry="76" fill="url(#pond-water)" />
+        <ellipse cx="600" cy="178" rx="470" ry="58" fill="none"
+                 stroke="#8FBFA8" stroke-opacity="0.3" stroke-width="1.2" />
+        <ellipse cx="600" cy="182" rx="300" ry="32" fill="none"
+                 stroke="#1F2430" stroke-opacity="0.08" stroke-width="1" />
+
+        <!-- Koi 1: white body, seal-red patch -->
+        <g class="koi koi--1" transform="translate(330 168) scale(0.85)">
+          <g class="koi__tail">
+            <path d="M-26 0 C-36 -10 -50 -14 -56 -7 C-50 0 -50 0 -56 7 C-50 14 -36 10 -26 0 Z"
+                  fill="#FAF8F3" stroke="rgba(31,36,48,0.3)" stroke-width="1" />
+          </g>
+          <path d="M34 0 C32 -8 18 -13 -2 -11 C-18 -9 -28 -4 -30 0 C-28 4 -18 9 -2 11 C18 13 32 8 34 0 Z"
+                fill="#FAF8F3" stroke="rgba(31,36,48,0.3)" stroke-width="1" />
+          <path d="M-2 9 C-8 16 -18 16 -22 11" fill="none"
+                stroke="rgba(31,36,48,0.28)" stroke-width="1.4" stroke-linecap="round" />
+          <path d="M2 -10 C-2 -17 -10 -18 -14 -12" fill="none"
+                stroke="rgba(31,36,48,0.28)" stroke-width="1.4" stroke-linecap="round" />
+          <path d="M12 -9 C2 -12 -8 -8 -10 -2 C-8 4 2 6 12 4 C18 2 18 -7 12 -9 Z"
+                fill="#C8453A" opacity="0.72" />
+          <circle cx="26" cy="-3" r="1.6" fill="#1F2430" opacity="0.6" />
+        </g>
+
+        <!-- Koi 2: seal-red body, warm-white patch -->
+        <g class="koi koi--2" transform="translate(760 186) scale(1)">
+          <g class="koi__tail">
+            <path d="M-26 0 C-36 -10 -50 -14 -56 -7 C-50 0 -50 0 -56 7 C-50 14 -36 10 -26 0 Z"
+                  fill="#C8453A" opacity="0.85" />
+          </g>
+          <path d="M34 0 C32 -8 18 -13 -2 -11 C-18 -9 -28 -4 -30 0 C-28 4 -18 9 -2 11 C18 13 32 8 34 0 Z"
+                fill="#C8453A" opacity="0.85" />
+          <path d="M-2 9 C-8 16 -18 16 -22 11" fill="none"
+                stroke="rgba(250,248,243,0.55)" stroke-width="1.4" stroke-linecap="round" />
+          <path d="M2 -10 C-2 -17 -10 -18 -14 -12" fill="none"
+                stroke="rgba(250,248,243,0.55)" stroke-width="1.4" stroke-linecap="round" />
+          <path d="M12 -9 C2 -12 -8 -8 -10 -2 C-8 4 2 6 12 4 C18 2 18 -7 12 -9 Z"
+                fill="#FAF8F3" opacity="0.8" />
+          <circle cx="26" cy="-3" r="1.6" fill="#1F2430" opacity="0.6" />
+        </g>
+
+        <!-- Koi 3: small jade one -->
+        <g class="koi koi--3" transform="translate(600 156) scale(0.7)">
+          <g class="koi__tail">
+            <path d="M-26 0 C-36 -10 -50 -14 -56 -7 C-50 0 -50 0 -56 7 C-50 14 -36 10 -26 0 Z"
+                  fill="#8FBFA8" opacity="0.7" />
+          </g>
+          <path d="M34 0 C32 -8 18 -13 -2 -11 C-18 -9 -28 -4 -30 0 C-28 4 -18 9 -2 11 C18 13 32 8 34 0 Z"
+                fill="#8FBFA8" opacity="0.6" />
+          <path d="M-2 9 C-8 16 -18 16 -22 11" fill="none"
+                stroke="rgba(31,36,48,0.25)" stroke-width="1.4" stroke-linecap="round" />
+          <path d="M12 -9 C2 -12 -8 -8 -10 -2 C-8 4 2 6 12 4 C18 2 18 -7 12 -9 Z"
+                fill="#FAF8F3" opacity="0.75" />
+          <circle cx="26" cy="-3" r="1.6" fill="#1F2430" opacity="0.55" />
+        </g>
+      </svg>
+
+      <!-- Hero content (kept above the pond) -->
+      <h1 id="hero-title" class="hero__name">Terry Chang</h1>
+      <p class="hero__tagline">A one-line tagline about Terry goes here.</p>
+
+      <!-- Red seal: decorative monogram -->
+      <span class="seal" aria-hidden="true">TC</span>
+    </section>
+
+    <!-- =======================================================
+         About
+         ======================================================= -->
+    <section id="about" class="section" aria-labelledby="about-title">
+      <div class="wrap">
+        <p class="eyebrow">01 &middot; About</p>
+        <h2 id="about-title" class="section__title">A little about me</h2>
+
+        <!-- Card block - glass shine hook (.card::after) -->
+        <article class="card glass about-card" data-reveal>
+          <p>
+            Placeholder paragraph: where you are from, what you are studying,
+            and the things you care about. Keep it short and let the whitespace
+            do some of the talking.
+          </p>
+          <p>
+            Placeholder paragraph two: this glass card is a good spot for a
+            slightly longer bio, a favourite quote, or what you are building
+            right now.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         Hobbies
+         ======================================================= -->
+    <section id="hobbies" class="section" aria-labelledby="hobbies-title">
+      <div class="wrap">
+        <p class="eyebrow">02 &middot; My Hobbies</p>
+        <h2 id="hobbies-title" class="section__title">Things I like to do</h2>
+
+        <div class="card-grid">
+          <!-- Card block 1 - glass shine hook -->
+          <article class="card glass" data-reveal>
+            <span class="card__accent" aria-hidden="true"></span>
+            <h3>Tennis</h3>
+            <p>Placeholder: a sentence about how often you play, or your best shot.</p>
+          </article>
+
+          <!-- Card block 2 - glass shine hook -->
+          <article class="card glass" data-reveal>
+            <span class="card__accent" aria-hidden="true"></span>
+            <h3>Ink Painting</h3>
+            <p>Placeholder: what you like to paint, or where the inspiration comes from.</p>
+          </article>
+
+          <!-- Card block 3 - glass shine hook -->
+          <article class="card glass" data-reveal>
+            <span class="card__accent" aria-hidden="true"></span>
+            <h3>Travel</h3>
+            <p>Placeholder: a place you have been, or one you want to visit next.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         Contact
+         ======================================================= -->
+    <section id="contact" class="section section--contact" aria-labelledby="contact-title">
+      <div class="wrap">
+        <!-- One neat glass card titled Contact -->
+        <article class="card glass contact-card">
+          <h2 id="contact-title" class="contact-card__title">Contact</h2>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; <span data-year>2026</span> Terry Chang</p>
+  </footer>
+
+  <script src="js/script.js" defer></script>
+</body>
+</html>
