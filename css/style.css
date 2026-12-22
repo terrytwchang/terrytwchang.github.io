@@ -5,9 +5,9 @@
 
    Motion lives in three places:
      - CSS keyframes: mountain drift, mist drift, sun breathing,
-       glass shine, hero entrance, splash droplets/ripples.
-     - JS (js/script.js): mountain parallax, falling petals, the
-       ASCII koi pond, pond splash trigger.
+       glass shine, hero entrance.
+     - JS (js/script.js): mountain parallax, falling petals and the
+       ASCII koi canvas.
      - Everything pauses when the tab is hidden (html.is-paused).
    ========================================================= */
 
@@ -91,6 +91,9 @@
 
   /* Width kept clear on the right for the side navigation. */
   --rail-space: 3.75rem;
+
+  /* Height of the always-visible bottom bar. */
+  --status-height: 2.25rem;
 }
 
 /* ---------------------------------------------------------
@@ -118,6 +121,7 @@ body {
   min-height: 100vh;
   min-height: 100svh;
   padding-right: var(--rail-space);
+  padding-bottom: var(--status-height);
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.65;
@@ -465,124 +469,20 @@ html.is-paused *::after {
 }
 
 /* ---------------------------------------------------------
-   Koi pond (bottom of the hero)
+   Koi (persistent ambient layer)
    The ASCII koi are drawn on this canvas by js/script.js.
+   It is fixed to the bottom of the viewport so it shows on
+   every page, behind the page content and above the landscape.
    --------------------------------------------------------- */
 .koi-pond {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 0;
-  width: 100%;
-  height: clamp(140px, 26vh, 240px);
-  touch-action: pan-y; /* taps ripple, vertical scrolling still works */
-}
-
-/* ---------------------------------------------------------
-   Splash - played at the top edge when the pond scrolls away.
-   Elements are created by JS; these keyframes are ~1s one-shots
-   that end fully transparent.
-   --------------------------------------------------------- */
-.splash {
   position: fixed;
-  top: 0;
   right: 0;
+  bottom: var(--status-height);
   left: 0;
-  z-index: 30;
-  height: 10rem;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* Faint wave line hugging the top edge. */
-.splash__edge {
-  position: absolute;
-  top: 0;
-  left: 0;
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  letter-spacing: 0.4em;
-  color: var(--color-jade);
-  white-space: nowrap;
-  opacity: 0;
-  animation: splash-edge 1s var(--ease-out) forwards;
-}
-
-@keyframes splash-edge {
-  0% {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  20% {
-    opacity: 0.75;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-.splash__drop {
-  position: absolute;
-  top: -8px;
-  left: var(--x, 50%);
-  display: grid;
-  place-items: center;
-  width: var(--size, 10px);
-  height: var(--size, 10px);
-  font-family: var(--font-mono);
-  font-size: calc(var(--size, 10px) * 0.9);
-  line-height: 1;
-  color: #93b9cb; /* readable pale blue */
-  background: rgba(220, 235, 245, 0.22);
-  opacity: 0;
-  animation: splash-drop 1s var(--ease-out) var(--delay, 0s) forwards;
-}
-
-@keyframes splash-drop {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.6);
-  }
-  15% {
-    opacity: 0.9;
-  }
-  70% {
-    opacity: 0.65;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--dx, 0), 88px, 0) scale(1);
-  }
-}
-
-.splash__ripple {
-  position: absolute;
-  top: 0;
-  left: var(--x, 50%);
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  letter-spacing: 0.35em;
-  color: #93b9cb;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.3);
-  animation: splash-ripple 1.1s var(--ease-out) var(--delay, 0s) forwards;
-}
-
-@keyframes splash-ripple {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.3);
-  }
-  20% {
-    opacity: 0.85;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(6);
-  }
+  z-index: 2;
+  width: 100%;
+  height: clamp(130px, 20vh, 200px);
+  pointer-events: none; /* never blocks links */
 }
 
 /* ---------------------------------------------------------
@@ -641,32 +541,6 @@ html.is-paused *::after {
   }
 }
 
-.about-card::after {
-  animation-delay: 2s;
-}
-
-.contact-card::after {
-  animation-delay: 4s;
-}
-
-.card-grid .card:nth-child(2)::after {
-  animation-delay: 6s;
-}
-
-.card-grid .card:nth-child(3)::after {
-  animation-delay: 10s;
-}
-
-/* Small colour stroke above each hobby title */
-.card__accent {
-  display: block;
-  width: 2rem;
-  height: 0.25rem;
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--color-jade);
-}
-
 .about-card {
   max-width: 44rem;
 }
@@ -676,35 +550,522 @@ html.is-paused *::after {
   gap: var(--space-4);
 }
 
-.card-grid .card:nth-child(1) .card__accent {
-  background: var(--color-lime);
+/* ---------------------------------------------------------
+   Bio - no card, just type and space
+   --------------------------------------------------------- */
+.section--bio {
+  padding-block: var(--space-8);
 }
 
-.card-grid .card:nth-child(2) .card__accent {
-  background: var(--color-jade);
+.bio__title {
+  margin: 0 0 var(--space-6);
+  font-size: clamp(3.5rem, 12vw, 7rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
 }
 
-.card-grid .card:nth-child(3) .card__accent {
-  background: var(--color-seal);
+.bio__text {
+  max-width: 48rem;
+  font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+  line-height: 1.8;
+}
+
+.bio__text p {
+  margin-bottom: var(--space-5);
+}
+
+.bio__text p:last-child {
+  margin-bottom: 0;
 }
 
 /* ---------------------------------------------------------
-   Contact - one neat glass card
+   Experience - robotics photo + USACO
    --------------------------------------------------------- */
-.section--contact {
-  padding-block: var(--space-8) var(--space-7);
+.experience-card {
+  max-width: 60rem;
 }
 
-.contact-card {
-  max-width: 34rem;
-  margin-inline: auto;
-  padding: clamp(1.5rem, 5vw, 2.5rem);
-  text-align: center;
+.experience-card + .experience-card {
+  margin-top: var(--space-5);
 }
 
-.contact-card__title {
+.experience-card--robotics {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.experience-card__kicker {
+  margin: 0 0 var(--space-2);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-70);
+}
+
+.experience-card h3 {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.experience-card__text p:last-child {
+  margin-bottom: 0;
+}
+
+/* Team photo: the two notes slide in from the top and bottom
+   edges on hover, or when the figure receives keyboard focus. */
+.team-photo {
+  position: relative;
   margin: 0;
-  font-size: clamp(1.8rem, 5vw, 2.5rem);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  cursor: help;
+}
+
+.team-photo:focus-visible {
+  outline: 3px solid var(--color-seal);
+  outline-offset: 3px;
+}
+
+.team-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.team-photo__notes {
+  margin: 0;
+}
+
+.team-photo__note {
+  position: absolute;
+  right: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: var(--radius-sm);
+  background: rgba(250, 248, 243, 0.94);
+  box-shadow: var(--shadow-soft);
+  color: var(--color-ink);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.35s var(--ease-out),
+    transform 0.35s var(--ease-out);
+}
+
+.team-photo__note--top {
+  top: var(--space-2);
+  transform: translateY(-12px);
+}
+
+.team-photo__note--bottom {
+  bottom: var(--space-2);
+  transform: translateY(12px);
+}
+
+.team-photo:hover .team-photo__note,
+.team-photo:focus-within .team-photo__note {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Brush-stroke highlight. It starts revealed; JS adds
+   .brush--animate so it sweeps in when scrolled into view. */
+.brush {
+  position: relative;
+  isolation: isolate;
+  padding: 0 0.12em;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+}
+
+.brush::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.16em -0.2em 0.05em;
+  border-radius: 0.35em 0.8em 0.4em 0.7em;
+  background: linear-gradient(
+    100deg,
+    rgba(205, 230, 76, 0.6),
+    rgba(143, 191, 168, 0.4)
+  );
+  clip-path: polygon(
+    0 18%, 10% 6%, 55% 2%, 100% 10%,
+    98% 72%, 90% 92%, 42% 97%, 2% 88%
+  );
+  transform: scaleX(1);
+  transform-origin: left center;
+  transition: transform 0.9s var(--ease-out);
+}
+
+.brush--animate::before {
+  transform: scaleX(0);
+}
+
+.brush--animate.is-visible::before {
+  transform: scaleX(1);
+}
+
+/* Section fade-up. JS adds .reveal to [data-reveal] targets. */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 0.8s var(--ease-out);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------------------------------------------------------
+   Coming Soon - reusable placeholder cards
+   --------------------------------------------------------- */
+.coming-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 10rem;
+  border: 1px dashed rgba(143, 191, 168, 0.55);
+  background: rgba(255, 255, 255, 0.3);
+  animation: coming-float 7s var(--ease-ink) infinite alternate;
+}
+
+.coming-card:nth-child(2) {
+  animation-delay: -2.2s;
+}
+
+.coming-card:nth-child(3) {
+  animation-delay: -4.4s;
+}
+
+/* The shimmer rides the existing glass-shine pseudo-element,
+   just slower and a little warmer. */
+.coming-card::after {
+  animation-duration: 16s;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(205, 230, 76, 0.3) 50%,
+    transparent 100%
+  );
+}
+
+@keyframes coming-float {
+  from {
+    transform: translateY(4px);
+  }
+  to {
+    transform: translateY(-8px);
+  }
+}
+
+.coming-card__glyph {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px dashed rgba(143, 191, 168, 0.7);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  color: var(--color-jade);
+}
+
+.coming-card__label {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+}
+
+/* ---------------------------------------------------------
+   Pages mode
+   js/script.js adds .pages-ready and shows one .page at a time.
+   Each page scrolls on its own. Without JS the sections simply
+   stack as a normal scrolling document.
+   --------------------------------------------------------- */
+html.pages-ready,
+html.pages-ready body {
+  height: 100%;
+  overflow: hidden;
+}
+
+html.pages-ready .pages {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+}
+
+html.pages-ready .page {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: var(--rail-space);
+  padding-bottom: var(--status-height);
+  overscroll-behavior: contain;
+}
+
+/* The hero sets display:grid, which beats the UA [hidden] rule.
+   This keeps hidden pages actually hidden. */
+html.pages-ready .page[hidden] {
+  display: none;
+}
+
+html.pages-ready .page.is-entering,
+html.pages-ready .page.is-leaving {
+  will-change: transform, opacity;
+}
+
+/* Final resting state */
+html.pages-ready .page.is-current {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Direction of the swap, set on <html> by js/script.js:
+   moving to a later page travels left, moving back travels right
+   (like a carousel). --fly is the sign used by the keyframes. */
+html.is-forward {
+  --fly: -1;
+}
+
+html.is-backward {
+  --fly: 1;
+}
+
+/* Incoming page: the opposite of the exit. It arrives as a full
+   warm frame from the far side, then grows and settles exactly
+   into the viewport (radius, sheet and shadow all resolve to 0). */
+html.pages-ready .page.is-entering {
+  z-index: 2;
+  animation: page-enter 0.7s var(--ease-out) 0.25s both;
+}
+
+@keyframes page-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(calc(var(--fly, 1) * -58%), 0, 0) scale(0.82);
+    border-radius: var(--radius-lg);
+    background-color: rgba(250, 248, 243, 1);
+    box-shadow: var(--shadow-lift);
+  }
+  30% {
+    opacity: 1;
+  }
+  58% {
+    background-color: rgba(250, 248, 243, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 0;
+    background-color: rgba(250, 248, 243, 0);
+    box-shadow: 0 0 0 rgba(31, 36, 48, 0);
+  }
+}
+
+/* Outgoing page: becomes a warm sheet that zooms out and flies
+   away in the opposite direction, revealing the ink scene. */
+html.pages-ready .page.is-leaving {
+  z-index: 1;
+  pointer-events: none;
+  animation: page-leave 0.8s var(--ease-out) both;
+}
+
+@keyframes page-leave {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: var(--radius-sm);
+    background-color: rgba(250, 248, 243, 1);
+    box-shadow: 0 0 0 rgba(31, 36, 48, 0);
+  }
+  20% {
+    box-shadow:
+      var(--shadow-lift),
+      0 0 0 1px rgba(255, 255, 255, 0.5);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--fly, 1) * 42%), 0, 0) scale(0.68);
+    border-radius: var(--radius-lg);
+    background-color: rgba(250, 248, 243, 1);
+  }
+}
+
+html.pages-ready .status-bar {
+  /* The bar is fixed to the viewport, so it needs no page-mode change. */
+}
+
+/* ---------------------------------------------------------
+   Transition scene - a deeper ink world that shows for a
+   moment behind the zooming pages. Deliberately different from
+   the light background of the site itself.
+   --------------------------------------------------------- */
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background:
+    radial-gradient(ellipse at 72% 24%, rgba(200, 69, 58, 0.28), transparent 45%),
+    radial-gradient(ellipse at 20% 82%, rgba(143, 191, 168, 0.22), transparent 52%),
+    radial-gradient(ellipse at 50% 110%, rgba(220, 235, 245, 0.16), transparent 55%),
+    linear-gradient(165deg, #10141c 0%, #1f2430 46%, #0b0e14 100%);
+}
+
+/* One quick reveal: in, hold, then fully out by the end of the
+   page transition, so the new page never sits on a dark layer. */
+.scene.is-active {
+  visibility: visible;
+  animation: scene-show 0.95s var(--ease-out) both;
+}
+
+@keyframes scene-show {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.scene__enso {
+  position: absolute;
+  top: 10%;
+  left: 7%;
+  width: min(58vmin, 30rem);
+  aspect-ratio: 1;
+  border: 1px solid rgba(220, 235, 245, 0.22);
+  border-right-color: transparent;
+  border-bottom-color: rgba(220, 235, 245, 0.06);
+  border-radius: 50%;
+  transform: rotate(-24deg);
+}
+
+.scene__sun {
+  position: absolute;
+  top: 15%;
+  right: 11%;
+  width: min(38vw, 26rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 48% 45%,
+    rgba(255, 205, 176, 0.95),
+    rgba(200, 69, 58, 0.9) 42%,
+    rgba(200, 69, 58, 0) 70%
+  );
+  opacity: 0.9;
+  transform: scale(0.88);
+  transition: transform 1.6s var(--ease-out);
+}
+
+.scene.is-active .scene__sun {
+  transform: scale(1);
+}
+
+.scene__ridge {
+  position: absolute;
+  right: -10%;
+  bottom: 0;
+  left: -10%;
+  height: 46%;
+  background: linear-gradient(
+    180deg,
+    rgba(143, 191, 168, 0.16),
+    rgba(8, 11, 16, 0.9)
+  );
+  clip-path: polygon(
+    0 62%, 8% 48%, 18% 56%, 30% 34%, 42% 52%, 55% 30%,
+    68% 50%, 80% 38%, 92% 54%, 100% 44%, 100% 100%, 0 100%
+  );
+}
+
+.scene__ridge--far {
+  height: 58%;
+  opacity: 0.45;
+  background: linear-gradient(
+    180deg,
+    rgba(220, 235, 245, 0.12),
+    rgba(12, 16, 23, 0.9)
+  );
+  clip-path: polygon(
+    0 48%, 12% 30%, 25% 46%, 38% 26%, 52% 42%, 66% 22%,
+    78% 40%, 90% 28%, 100% 38%, 100% 100%, 0 100%
+  );
+}
+
+.scene__ridge--near {
+  height: 34%;
+  background: linear-gradient(
+    180deg,
+    rgba(31, 36, 48, 0.4),
+    rgba(5, 7, 10, 0.98)
+  );
+  clip-path: polygon(
+    0 70%, 10% 56%, 22% 66%, 35% 44%, 48% 60%, 62% 40%,
+    75% 58%, 88% 46%, 100% 60%, 100% 100%, 0 100%
+  );
+}
+
+.scene__mist {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 30%;
+  filter: blur(28px);
+  opacity: 0.6;
+}
+
+.scene__mist--a {
+  bottom: 12%;
+  background: radial-gradient(
+    ellipse at 42% 50%,
+    rgba(220, 235, 245, 0.35),
+    transparent 68%
+  );
+}
+
+.scene__mist--b {
+  bottom: 34%;
+  background: radial-gradient(
+    ellipse at 70% 50%,
+    rgba(143, 191, 168, 0.3),
+    transparent 68%
+  );
+}
+
+.scene__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }
 
 /* ---------------------------------------------------------
@@ -733,17 +1094,49 @@ html.is-paused *::after {
 }
 
 /* ---------------------------------------------------------
-   Footer
+   Status bar - always visible, except mid page-transition
    --------------------------------------------------------- */
-.footer {
-  padding: var(--space-5) var(--space-4) var(--space-7);
-  text-align: center;
-  font-size: 0.85rem;
+.status-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--status-height);
+  padding: 0.35rem clamp(1rem, 4vw, 2rem);
+  border-top: 1px solid rgba(31, 36, 48, 0.08);
+  background: rgba(250, 248, 243, 0.82);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   color: var(--ink-70);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition:
+    opacity 0.3s var(--ease-out),
+    transform 0.3s var(--ease-out);
 }
 
-.footer p {
-  margin: 0;
+.status-bar__link {
+  pointer-events: auto;
+  color: var(--color-ink);
+  text-underline-offset: 0.25em;
+  text-decoration-color: var(--color-jade);
+}
+
+.status-bar__link:hover {
+  color: var(--color-seal);
+}
+
+/* The bar steps aside only during the page animation. */
+.is-switching .status-bar {
+  opacity: 0;
+  transform: translateY(100%);
 }
 
 /* ---------------------------------------------------------
@@ -757,17 +1150,40 @@ html.is-paused *::after {
   .card::after,
   .hero__name,
   .hero__tagline,
-  .seal,
-  .splash__edge,
-  .splash__drop,
-  .splash__ripple {
+  .seal {
     animation: none !important;
   }
 
   .side-nav,
   .side-nav__label,
-  .side-nav__bar {
+  .side-nav__bar,
+  .status-bar,
+  .team-photo__note {
     transition: none !important;
+  }
+
+  /* The scene stays complete: everything is simply already there. */
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .brush--animate::before {
+    transform: scaleX(1);
+    transition: none;
+  }
+
+  .coming-card,
+  .scene__sun {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html.pages-ready .page.is-entering,
+  html.pages-ready .page.is-leaving,
+  .scene.is-active {
+    animation: none !important;
   }
 }
 
@@ -815,7 +1231,7 @@ html.is-paused *::after {
    --------------------------------------------------------- */
 @media (min-width: 48rem) {
   :root {
-    --rail-space: 9rem;
+    --rail-space: 10rem;
   }
 
   .section {
@@ -825,6 +1241,11 @@ html.is-paused *::after {
   .card-grid {
     grid-template-columns: repeat(3, 1fr);
     gap: var(--space-5);
+  }
+
+  .experience-card--robotics {
+    grid-template-columns: 1fr 1.15fr;
+    align-items: center;
   }
 
   /* Hover or keyboard focus expands the rail into a glass panel

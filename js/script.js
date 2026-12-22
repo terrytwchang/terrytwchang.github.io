@@ -2,8 +2,8 @@
    Terry Chang - About Me
 
    1. Pond config (top of file): cell size, fish, speed, colours.
-   2. UI: footer year, active side-nav link.
-   3. Ambient motion: parallax, petals, ASCII koi canvas, splash.
+   2. UI: side-nav state, page switching, status bar.
+   3. Ambient motion: parallax, petals and the ASCII koi canvas.
 
    Motion rules:
      - one requestAnimationFrame loop for all JS motion
@@ -33,7 +33,7 @@ const POND = {
 
   // Maximum turn rate in degrees per second. Lower values
   // give wider, lazier turns (never a snap or flip).
-  turnRate: 60,
+  turnRate: 38,
 
   // Colours for the koi bodies/patches and the pond itself.
   colors: {
@@ -42,8 +42,7 @@ const POND = {
     seal: '#C8453A',   // seal red patches
     grey: '#7D828C',   // grey patches
     ink: '#1F2430',    // ink patches
-    water: '#DCEBF5',  // pale sky water
-    jade: '#8FBFA8'    // jade ripples and wakes
+    jade: '#8FBFA8'    // jade wakes
   }
 };
 
@@ -51,73 +50,8 @@ const POND = {
   'use strict';
 
   // -------------------------------------------------------
-  // Footer year
+  // Side-nav state is handled by the page router below.
   // -------------------------------------------------------
-  const year = document.querySelector('[data-year]');
-  if (year) {
-    year.textContent = new Date().getFullYear();
-  }
-
-  // -------------------------------------------------------
-  // Highlight the side-nav link for the section in view
-  // -------------------------------------------------------
-  const links = Array.from(document.querySelectorAll('.side-nav__link[href^="#"]'));
-  const sections = links
-    .map((link) => document.querySelector(link.getAttribute('href')))
-    .filter(Boolean);
-
-  if (sections.length > 0) {
-    const setCurrent = (id) => {
-      links.forEach((link) => {
-        const isCurrent = id !== null && link.getAttribute('href') === `#${id}`;
-        link.classList.toggle('is-active', isCurrent);
-
-        if (isCurrent) {
-          link.setAttribute('aria-current', 'true');
-        } else {
-          link.removeAttribute('aria-current');
-        }
-      });
-    };
-
-    // Scroll-spy: the last section whose top has passed the marker
-    // wins. The bottom of the page forces the last section, because
-    // a short final section can never reach the marker itself.
-    let navFrame = 0;
-
-    const updateCurrent = () => {
-      navFrame = 0;
-
-      const marker = window.innerHeight * 0.45;
-      let currentId = null;
-
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top <= marker) {
-          currentId = section.id;
-        }
-      }
-
-      const atBottom =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 4;
-
-      if (atBottom) {
-        currentId = sections[sections.length - 1].id;
-      }
-
-      setCurrent(currentId);
-    };
-
-    const queueUpdate = () => {
-      if (!navFrame) {
-        navFrame = requestAnimationFrame(updateCurrent);
-      }
-    };
-
-    window.addEventListener('scroll', queueUpdate, { passive: true });
-    window.addEventListener('resize', queueUpdate, { passive: true });
-    updateCurrent();
-  }
 
   // =======================================================
   // Ambient motion
@@ -144,7 +78,6 @@ const POND = {
   const petalsLayer = document.querySelector('.petals');
   const pondCanvas = document.querySelector('.koi-pond');
   const pondCtx = pondCanvas ? pondCanvas.getContext('2d') : null;
-  const splashLayer = document.querySelector('.splash');
   const parallaxLayers = Array.from(
     document.querySelectorAll('.ink-scape__parallax')
   ).map((el) => ({
@@ -164,6 +97,217 @@ const POND = {
   };
 
   const petals = [];
+
+  // =======================================================
+  // Pages - one section at a time, with a zoom transition
+  // =======================================================
+  const PAGE_TRANSITION_MS = 950;
+
+  const pagesRoot = document.querySelector('.pages');
+  const pageNodes = pagesRoot
+    ? Array.from(pagesRoot.querySelectorAll('.page'))
+    : [];
+  const sceneLayer = document.querySelector('.scene');
+  const navLinks = Array.from(
+    document.querySelectorAll('.side-nav__link[href^="#"]')
+  );
+  const pageScroll = new Map();
+
+  let currentPage = null;
+  let pageTimer = 0;
+  let queuedPage = null;
+
+  function pageById(id) {
+    return pageNodes.find((page) => page.id === id) || null;
+  }
+
+  function pageIdFromHash() {
+    const id = window.location.hash.replace('#', '');
+    return pageById(id) ? id : 'home';
+  }
+
+  function setActiveNav(id) {
+    navLinks.forEach((link) => {
+      const active = id !== null && link.getAttribute('href') === `#${id}`;
+      link.classList.toggle('is-active', active);
+
+      if (active) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function updateDocumentTitle(page) {
+    if (page.id === 'home') {
+      document.title = 'Terry Chang · About Me';
+      return;
+    }
+
+    const heading = page.querySelector('h1, h2');
+    document.title = heading
+      ? `${heading.textContent.trim()} · Terry Chang`
+      : 'Terry Chang · About Me';
+  }
+
+  // Switch pages. The old page zooms out over the dark scene while
+  // the new one zooms in; both are transform/opacity only.
+  function showPage(id, push) {
+    const next = pageById(id) || pageById('home');
+
+    if (!next) {
+      return;
+    }
+
+    // Clicking the page you are on returns it to the top.
+    if (next === currentPage) {
+      next.scrollTo({
+        top: 0,
+        behavior: isReduced() ? 'auto' : 'smooth'
+      });
+      return;
+    }
+
+    // If a transition is still running, switch as soon as it ends
+    // (this matters when the visitor uses back/forward quickly).
+    if (pageTimer) {
+      queuedPage = id;
+      return;
+    }
+
+    const previous = currentPage;
+    const reduced = isReduced();
+
+    if (push) {
+      try {
+        window.history.pushState({ page: id }, '', `#${id}`);
+      } catch (error) {
+        // Some file:// previews refuse history updates; switching still works.
+      }
+    }
+
+    setActiveNav(id === 'home' ? null : id);
+    updateDocumentTitle(next);
+
+    next.hidden = false;
+    next.setAttribute('aria-hidden', 'false');
+    next.inert = false;
+    next.scrollTop = pageScroll.get(next.id) || 0;
+
+    if (reduced) {
+      if (previous) {
+        pageScroll.set(previous.id, previous.scrollTop);
+        previous.hidden = true;
+        previous.setAttribute('aria-hidden', 'true');
+        previous.inert = true;
+        previous.classList.remove('is-current');
+      }
+
+      next.classList.add('is-current');
+      currentPage = next;
+      next.focus({ preventScroll: true });
+      return;
+    }
+
+    // Carousel direction: moving to a later page travels left,
+    // moving back travels right.
+    const fromIndex = previous ? pageNodes.indexOf(previous) : -1;
+    const toIndex = pageNodes.indexOf(next);
+    const isForward =
+      fromIndex === -1 || toIndex === -1 ? true : toIndex > fromIndex;
+
+    document.documentElement.classList.toggle('is-forward', isForward);
+    document.documentElement.classList.toggle('is-backward', !isForward);
+    document.documentElement.classList.add('is-switching');
+
+    if (sceneLayer) {
+      sceneLayer.classList.add('is-active');
+    }
+
+    if (previous) {
+      pageScroll.set(previous.id, previous.scrollTop);
+      previous.classList.remove('is-current');
+      previous.classList.add('is-leaving');
+      previous.setAttribute('aria-hidden', 'true');
+      previous.inert = true;
+    }
+
+    next.classList.add('is-entering');
+
+    // Force a frame so the browser starts the entrance animation.
+    void next.offsetWidth;
+    next.classList.add('is-current');
+    currentPage = next;
+
+    pageTimer = window.setTimeout(() => {
+      if (previous) {
+        previous.hidden = true;
+        previous.classList.remove('is-leaving');
+      }
+
+      next.classList.remove('is-entering');
+
+      if (sceneLayer) {
+        sceneLayer.classList.remove('is-active');
+      }
+
+      document.documentElement.classList.remove('is-switching');
+      document.documentElement.classList.remove('is-forward', 'is-backward');
+      pageTimer = 0;
+      next.focus({ preventScroll: true });
+
+      if (queuedPage) {
+        const queued = queuedPage;
+        queuedPage = null;
+        showPage(queued, false);
+      }
+    }, PAGE_TRANSITION_MS);
+  }
+
+  function setupPages() {
+    if (!pagesRoot || pageNodes.length === 0) {
+      return;
+    }
+
+    document.documentElement.classList.add('pages-ready');
+
+    const initialId = pageIdFromHash();
+
+    pageNodes.forEach((page) => {
+      page.tabIndex = -1;
+      const active = page.id === initialId;
+
+      page.hidden = !active;
+      page.setAttribute('aria-hidden', String(!active));
+      page.inert = !active;
+
+      if (active) {
+        page.classList.add('is-current');
+      }
+    });
+
+    currentPage = pageById(initialId) || pageNodes[0];
+    setActiveNav(initialId === 'home' ? null : initialId);
+    updateDocumentTitle(currentPage);
+
+    navLinks.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const id = link.getAttribute('href').slice(1);
+
+        if (!pageById(id)) {
+          return;
+        }
+
+        event.preventDefault();
+        showPage(id, true);
+      });
+    });
+
+    window.addEventListener('popstate', () => {
+      showPage(pageIdFromHash(), false);
+    });
+  }
 
   // -------------------------------------------------------
   // Petals - ASCII tiles, matching the pond's character grid
@@ -247,11 +391,9 @@ const POND = {
     cell: POND.cellSize,
     cols: 0,
     rows: 0,
-    water: { cx: 0, cy: 0, rx: 0, ry: 0 },
+    bounds: { left: 0, right: 0, top: 0, bottom: 0 },
     fish: [],
-    ripples: [],
     pointer: { x: -9999, y: -9999, active: false, timer: 0 },
-    backdrop: null,
     tiles: new Map()
   };
 
@@ -334,66 +476,6 @@ const POND = {
     );
   }
 
-  // Water wash + sparse ASCII dot grid, drawn once per resize.
-  function renderBackdrop() {
-    const dpr = pond.dpr;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(pond.width * dpr));
-    canvas.height = Math.max(1, Math.round(pond.height * dpr));
-
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const { cx, cy, rx, ry } = pond.water;
-
-    const wash = ctx.createRadialGradient(cx, cy, ry * 0.15, cx, cy, rx);
-    wash.addColorStop(0, 'rgba(220, 235, 245, 0.42)');
-    wash.addColorStop(1, 'rgba(220, 235, 245, 0.08)');
-
-    ctx.fillStyle = wash;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Jade rim.
-    ctx.strokeStyle = 'rgba(143, 191, 168, 0.3)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx * 0.92, ry * 0.9, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Sparse dot grid inside the water.
-    for (let row = 0; row < pond.rows; row += 1) {
-      for (let col = 0; col < pond.cols; col += 1) {
-        if ((col + row) % 2 === 0) {
-          continue;
-        }
-
-        const x = (col + 0.5) * pond.cell;
-        const y = (row + 0.5) * pond.cell;
-        const nx = (x - cx) / rx;
-        const ny = (y - cy) / ry;
-        const d = nx * nx + ny * ny;
-
-        if (d > 0.92) {
-          continue;
-        }
-
-        ctx.globalAlpha = 0.08 + 0.1 * (1 - d);
-        ctx.drawImage(
-          getTile('.', POND.colors.water),
-          col * pond.cell,
-          row * pond.cell,
-          pond.cell,
-          pond.cell
-        );
-      }
-    }
-
-    ctx.globalAlpha = 1;
-    pond.backdrop = canvas;
-  }
-
   function resizePond() {
     if (!pondCanvas || !pondCtx) {
       return;
@@ -405,6 +487,11 @@ const POND = {
     }
 
     pond.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const sizeChanged =
+      Math.abs(rect.width - pond.width) > 1 ||
+      Math.abs(rect.height - pond.height) > 1;
+
     pond.width = rect.width;
     pond.height = rect.height;
     pond.cell = window.matchMedia(MOBILE_QUERY).matches
@@ -418,16 +505,21 @@ const POND = {
     pond.cols = Math.ceil(rect.width / pond.cell);
     pond.rows = Math.ceil(rect.height / pond.cell);
 
-    pond.water = {
-      cx: rect.width / 2,
-      cy: rect.height * 0.64,
-      rx: rect.width * 0.46,
-      ry: rect.height * 0.33
+    // Free-roaming area for the koi (the pond drawing is gone,
+    // so they use the whole canvas, inset by a couple of cells).
+    pond.bounds = {
+      left: pond.cell * 2,
+      right: rect.width - pond.cell * 2,
+      top: pond.cell * 2,
+      bottom: rect.height - pond.cell * 2
     };
 
     pond.tiles.clear();
-    renderBackdrop();
-    setupFish();
+
+    if (sizeChanged || pond.fish.length === 0) {
+      setupFish();
+    }
+
     pond.ready = true;
 
     // Paint a first frame right away (also the only frame when
@@ -441,7 +533,7 @@ const POND = {
       : POND.fishCount;
 
     // Body length scales with the pond but stays readable as ASCII.
-    const baseLength = Math.min(Math.max(pond.height * 0.6, 70), 160);
+    const baseLength = Math.min(Math.max(pond.height * 0.5, 64), 130);
 
     pond.fish.length = 0;
 
@@ -450,8 +542,8 @@ const POND = {
       const length = baseLength * size;
 
       pond.fish.push({
-        x: pond.water.cx + (Math.random() - 0.5) * pond.water.rx * 0.8,
-        y: pond.water.cy + (Math.random() - 0.5) * pond.water.ry * 0.6,
+        x: pond.bounds.left + Math.random() * (pond.bounds.right - pond.bounds.left),
+        y: pond.bounds.top + Math.random() * (pond.bounds.bottom - pond.bounds.top),
         angle: Math.random() * Math.PI * 2,
         aim: 0,
         speed: POND.speed * (0.7 + Math.random() * 0.45),
@@ -488,29 +580,27 @@ const POND = {
     let desiredY = Math.sin(fish.angle);
 
     const wanderAngle =
-      fish.angle + Math.sin(state.time * fish.wander + fish.phase) * 0.9;
-    desiredX += Math.cos(wanderAngle) * 0.35;
-    desiredY += Math.sin(wanderAngle) * 0.35;
+      fish.angle +
+      Math.sin(state.time * fish.wander + fish.phase) * 0.5 +
+      Math.sin(state.time * fish.wander * 0.37 + fish.phase * 1.7) * 0.25;
+    desiredX += Math.cos(wanderAngle) * 0.3;
+    desiredY += Math.sin(wanderAngle) * 0.3;
 
-    // Water edge.
-    const nx = (fish.x - pond.water.cx) / pond.water.rx;
-    const ny = (fish.y - pond.water.cy) / pond.water.ry;
-    const rim = nx * nx + ny * ny;
+    // Soft edges: start steering a body-length early.
+    const b = pond.bounds;
+    const marginX = Math.max(fish.length * 0.7, 48);
+    const marginY = Math.max(fish.length * 0.45, 32);
 
-    if (rim > 0.5) {
-      const push = (rim - 0.5) * 6;
-      desiredX -= nx * push;
-      desiredY -= ny * push;
+    if (fish.x < b.left + marginX) {
+      desiredX += ((b.left + marginX - fish.x) / marginX) * 1.4;
+    } else if (fish.x > b.right - marginX) {
+      desiredX -= ((fish.x - (b.right - marginX)) / marginX) * 1.4;
+    }
 
-      // Slide along the rim instead of stalling head-on.
-      let tx = -ny;
-      let ty = nx;
-      if (Math.cos(fish.angle) * tx + Math.sin(fish.angle) * ty < 0) {
-        tx = -tx;
-        ty = -ty;
-      }
-      desiredX += tx * push * 0.8;
-      desiredY += ty * push * 0.8;
+    if (fish.y < b.top + marginY) {
+      desiredY += ((b.top + marginY - fish.y) / marginY) * 1.4;
+    } else if (fish.y > b.bottom - marginY) {
+      desiredY -= ((fish.y - (b.bottom - marginY)) / marginY) * 1.4;
     }
 
     // Other koi.
@@ -521,12 +611,12 @@ const POND = {
 
       const dx = fish.x - other.x;
       const dy = fish.y - other.y;
-      const range = (fish.length + other.length) * 0.55;
+      const range = (fish.length + other.length) * 0.42;
       const d2 = dx * dx + dy * dy;
 
       if (d2 > 0.01 && d2 < range * range) {
         const d = Math.sqrt(d2);
-        const push = (1 - d / range) * 2.2;
+        const push = (1 - d / range) * 1.1;
         desiredX += (dx / d) * push;
         desiredY += (dy / d) * push;
       }
@@ -536,12 +626,12 @@ const POND = {
     if (pond.pointer.active) {
       const dx = fish.x - pond.pointer.x;
       const dy = fish.y - pond.pointer.y;
-      const range = Math.max(70, fish.length * 1.1);
+      const range = Math.max(90, fish.length * 1.2);
       const d2 = dx * dx + dy * dy;
 
       if (d2 > 0.01 && d2 < range * range) {
         const d = Math.sqrt(d2);
-        const push = (1 - d / range) * 3.5;
+        const push = (1 - d / range) * 1.6;
         desiredX += (dx / d) * push;
         desiredY += (dy / d) * push;
       }
@@ -553,7 +643,7 @@ const POND = {
     // Smooth the target itself so competing forces cannot jitter it.
     const aimDelta =
       ((target - fish.aim + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    fish.aim += aimDelta * (1 - Math.exp(-dt * 3));
+    fish.aim += aimDelta * (1 - Math.exp(-dt * 1.5));
 
     let delta =
       ((fish.aim - fish.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -565,23 +655,43 @@ const POND = {
     // little in tight turns. Both are smoothed, never stepped.
     const maxTurnRad = fish.turn * (Math.PI / 180);
     const bendTarget = Math.max(-1, Math.min(1, delta / dt / maxTurnRad));
-    fish.bend += (bendTarget - fish.bend) * (1 - Math.exp(-dt * 3));
+    fish.bend += (bendTarget - fish.bend) * (1 - Math.exp(-dt * 2));
 
-    const speedTarget = fish.speed * (1 - Math.abs(bendTarget) * 0.3);
+    const speedTarget = fish.speed * (1 - Math.abs(bendTarget) * 0.35);
     fish.currentSpeed +=
-      (speedTarget - fish.currentSpeed) * (1 - Math.exp(-dt * 2.5));
+      (speedTarget - fish.currentSpeed) * (1 - Math.exp(-dt * 2));
 
     fish.x += Math.cos(fish.angle) * fish.currentSpeed * dt;
     fish.y += Math.sin(fish.angle) * fish.currentSpeed * dt;
 
-    // Hard guard: the centre stays well inside the water ellipse.
-    const gx = (fish.x - pond.water.cx) / (pond.water.rx * 0.78);
-    const gy = (fish.y - pond.water.cy) / (pond.water.ry * 0.78);
-    const g = Math.sqrt(gx * gx + gy * gy);
+    // Soft boundary: ease back inside instead of hard-clamping,
+    // so a fish never freezes against an edge.
+    const pull = Math.min(1, dt * 6);
 
-    if (g > 1) {
-      fish.x = pond.water.cx + (gx / g) * pond.water.rx * 0.78;
-      fish.y = pond.water.cy + (gy / g) * pond.water.ry * 0.78;
+    if (fish.x < b.left) {
+      fish.x += (b.left - fish.x) * pull;
+    } else if (fish.x > b.right) {
+      fish.x += (b.right - fish.x) * pull;
+    }
+
+    if (fish.y < b.top) {
+      fish.y += (b.top - fish.y) * pull;
+    } else if (fish.y > b.bottom) {
+      fish.y += (b.bottom - fish.y) * pull;
+    }
+
+    // If a fish is outside, ease its aim back inside too.
+    if (
+      fish.x < b.left || fish.x > b.right ||
+      fish.y < b.top || fish.y > b.bottom
+    ) {
+      const inward = Math.atan2(
+        (b.top + b.bottom) / 2 - fish.y,
+        (b.left + b.right) / 2 - fish.x
+      );
+      const turnHome =
+        ((inward - fish.aim + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      fish.aim += turnHome * 0.2;
     }
   }
 
@@ -744,59 +854,6 @@ const POND = {
     }
   }
 
-  function addRipple(x, y) {
-    if (isReduced()) {
-      return;
-    }
-
-    pond.ripples.push({
-      x,
-      y,
-      age: 0,
-      life: 1.4,
-      max: Math.min(pond.width, pond.height) * 0.45
-    });
-
-    if (pond.ripples.length > 6) {
-      pond.ripples.shift();
-    }
-  }
-
-  function drawRipples(dt) {
-    for (let i = pond.ripples.length - 1; i >= 0; i -= 1) {
-      const ripple = pond.ripples[i];
-      ripple.age += dt;
-
-      const t = ripple.age / ripple.life;
-      if (t >= 1) {
-        pond.ripples.splice(i, 1);
-        continue;
-      }
-
-      const radius = ripple.max * t;
-      const alpha = (1 - t) * 0.55;
-      const steps = Math.max(12, Math.floor(radius / pond.cell) * 7);
-      const seen = new Set();
-
-      for (let s = 0; s < steps; s += 1) {
-        const a = (s / steps) * Math.PI * 2;
-        const x = ripple.x + Math.cos(a) * radius;
-        const y = ripple.y + Math.sin(a) * radius * 0.45; // pond perspective
-        const col = Math.floor(x / pond.cell);
-        const row = Math.floor(y / pond.cell);
-        const key = row * pond.cols + col;
-
-        if (seen.has(key)) {
-          continue;
-        }
-        seen.add(key);
-
-        const char = t < 0.4 ? '%' : t < 0.7 ? ':' : '.';
-        drawCell(col, row, char, POND.colors.jade, alpha);
-      }
-    }
-  }
-
   function drawPond(dt) {
     if (!pondCtx || !pond.ready) {
       return;
@@ -805,16 +862,10 @@ const POND = {
     pondCtx.setTransform(pond.dpr, 0, 0, pond.dpr, 0, 0);
     pondCtx.clearRect(0, 0, pond.width, pond.height);
 
-    if (pond.backdrop) {
-      pondCtx.drawImage(pond.backdrop, 0, 0, pond.width, pond.height);
-    }
-
     for (const fish of pond.fish) {
       steerFish(fish, dt);
       drawFish(fish);
     }
-
-    drawRipples(dt);
   }
 
   function setupPond() {
@@ -827,15 +878,19 @@ const POND = {
     const onResize = debounce(resizePond, 120);
     window.addEventListener('resize', onResize, { passive: true });
 
-    // Click / tap: an ASCII ripple ring + a short repulsion.
-    pondCanvas.addEventListener(
+    // Click / tap inside the koi band: a short repulsion.
+    // The canvas itself has pointer-events: none, so this listens
+    // on the window and checks the coordinates instead.
+    window.addEventListener(
       'pointerdown',
       (event) => {
         const rect = pondCanvas.getBoundingClientRect();
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
 
-        addRipple(x, y);
+        if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+          return;
+        }
 
         pond.pointer.x = x;
         pond.pointer.y = y;
@@ -887,74 +942,38 @@ const POND = {
   }
 
   // -------------------------------------------------------
-  // Splash: once each time the pond scrolls out above the
-  // viewport. It re-arms only after the pond is back in view.
+  // Reveal on scroll: brush highlights sweep in.
+  // Pages have their own zoom transition, so page-level fades
+  // are skipped; the Bio brush marks still animate.
   // -------------------------------------------------------
-  let splashArmed = false;
-  let splashTimer = 0;
+  function setupReveals() {
+    const revealTargets = Array.from(
+      document.querySelectorAll('[data-reveal]:not(.page)')
+    );
+    const brushes = Array.from(document.querySelectorAll('.brush'));
 
-  function playSplash() {
-    if (!splashLayer || isReduced()) {
+    if (isReduced() || !('IntersectionObserver' in window)) {
+      revealTargets.forEach((el) => el.classList.add('is-visible'));
+      brushes.forEach((el) => el.classList.add('is-visible'));
       return;
     }
 
-    const small = window.matchMedia(MOBILE_QUERY).matches;
-    const drops = small ? 12 : 20;
-    const fragment = document.createDocumentFragment();
-    const chars = ['.', ':', '%', 'o'];
+    revealTargets.forEach((el) => el.classList.add('reveal'));
+    brushes.forEach((el) => el.classList.add('brush--animate'));
 
-    // A faint wave line along the top edge.
-    const edge = document.createElement('span');
-    edge.className = 'splash__edge';
-    edge.textContent = '~'.repeat(small ? 36 : 72);
-    fragment.appendChild(edge);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
+    );
 
-    for (let i = 0; i < drops; i += 1) {
-      const drop = document.createElement('span');
-      drop.className = 'splash__drop';
-      drop.textContent = chars[i % chars.length];
-      drop.style.setProperty('--x', `${Math.random() * 100}%`);
-      drop.style.setProperty('--size', `${9 + Math.random() * 9}px`);
-      drop.style.setProperty('--delay', `${Math.random() * 0.18}s`);
-      drop.style.setProperty('--dx', `${(Math.random() - 0.5) * 42}px`);
-      fragment.appendChild(drop);
-    }
-
-    for (let i = 0; i < 5; i += 1) {
-      const ripple = document.createElement('span');
-      ripple.className = 'splash__ripple';
-      ripple.textContent = '~'.repeat(2 + i);
-      ripple.style.setProperty('--x', `${8 + Math.random() * 84}%`);
-      ripple.style.setProperty('--delay', `${Math.random() * 0.2}s`);
-      fragment.appendChild(ripple);
-    }
-
-    splashLayer.replaceChildren(fragment);
-
-    // Clear the nodes once the ~1s animations are over.
-    window.clearTimeout(splashTimer);
-    splashTimer = window.setTimeout(() => {
-      splashLayer.replaceChildren();
-    }, 1500);
-  }
-
-  // Called on scroll and at start-up. No observer needed: the
-  // pond's position decides when the splash is due.
-  function checkPondSplash() {
-    if (!pondCanvas) {
-      return;
-    }
-
-    const rect = pondCanvas.getBoundingClientRect();
-    const inView = rect.bottom > 0 && rect.top < window.innerHeight;
-
-    if (inView) {
-      splashArmed = true; // reset only while the pond is visible
-    } else if (splashArmed && rect.bottom <= 0) {
-      // Pond is fully above the viewport: scrolled down past it.
-      splashArmed = false;
-      playSplash();
-    }
+    [...revealTargets, ...brushes].forEach((el) => observer.observe(el));
   }
 
   // -------------------------------------------------------
@@ -1034,7 +1053,6 @@ const POND = {
     'scroll',
     () => {
       state.scrollY = window.scrollY;
-      checkPondSplash();
     },
     { passive: true }
   );
@@ -1117,7 +1135,8 @@ const POND = {
   // -------------------------------------------------------
   createPetals();
   setupPond();
-  checkPondSplash();
+  setupPages();
+  setupReveals();
 
   if (isReduced()) {
     applyStaticScene();
