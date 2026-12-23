@@ -1,7 +1,6 @@
 # My Website
 
-Terry Chang's personal site - plain HTML, CSS and JavaScript, hosted on
-GitHub Pages. No frameworks and no build step.
+Terry Chang's personal site - plain HTML, CSS and JavaScript
 
 ## Files
 
