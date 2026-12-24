@@ -76,7 +76,7 @@
     <!-- Sun: breathing glow + soft red disc + faint tennis-ball seam -->
     <g class="ink-scape__sun">
       <circle class="ink-scape__sun-glow" cx="1080" cy="250" r="230" fill="url(#sun-glow)" />
-      <circle cx="1080" cy="250" r="86" fill="#C8453A" opacity="0.8" />
+      <circle class="ink-scape__sun-disc" cx="1080" cy="250" r="86" fill="#C8453A" opacity="0.8" />
       <g class="ink-scape__sun-seam" clip-path="url(#sun-clip)"
          fill="none" stroke="#FAF8F3" stroke-width="2" opacity="0.28">
         <path d="M1002 214 C1036 236 1036 264 1002 286" />
@@ -138,20 +138,8 @@
        aria-hidden and pointer-events: none, so it never blocks links. -->
   <canvas class="koi-pond" aria-hidden="true"></canvas>
 
-  <!-- =========================================================
-       Transition scene: a deeper ink world that is briefly
-       revealed while one page zooms out and the next arrives.
-       It is deliberately different from the normal light site.
-       ========================================================= -->
-  <div class="scene" aria-hidden="true">
-    <span class="scene__enso"></span>
-    <span class="scene__sun"></span>
-    <span class="scene__ridge scene__ridge--far"></span>
-    <span class="scene__ridge scene__ridge--near"></span>
-    <span class="scene__mist scene__mist--a"></span>
-    <span class="scene__mist scene__mist--b"></span>
-    <span class="scene__grain"></span>
-  </div>
+  <!-- Warm edge glow while the About reveal plays (js/script.js). -->
+  <span class="about-glow" aria-hidden="true"></span>
 
   <!-- =========================================================
        Side navigation: vertical rail on the far right.
@@ -159,12 +147,16 @@
        Hover / keyboard focus: expands into a glass panel.
        ========================================================= -->
   <nav class="side-nav glass" aria-label="Primary">
-    <a class="side-nav__link" href="#bio">
-      <span class="side-nav__label">Bio</span>
+    <a class="side-nav__link" href="#home">
+      <span class="side-nav__label">Home</span>
       <span class="side-nav__bar" aria-hidden="true"></span>
     </a>
     <a class="side-nav__link" href="#experience">
       <span class="side-nav__label">Experience</span>
+      <span class="side-nav__bar" aria-hidden="true"></span>
+    </a>
+    <a class="side-nav__link" href="#hobbies">
+      <span class="side-nav__label">Hobbies</span>
       <span class="side-nav__bar" aria-hidden="true"></span>
     </a>
     <a class="side-nav__link" href="#more">
@@ -182,39 +174,59 @@
          Hero
          ======================================================= -->
     <section id="home" class="page hero" aria-labelledby="hero-title">
+      <!-- Small pulsing note in the top-left -->
+      <p class="sis-note">
+        <span class="sis-note__text">my sis is so tuff look</span>
+        <a class="sis-note__link" href="https://serenacjs.github.io/"
+           target="_blank" rel="noopener noreferrer">https://serenacjs.github.io/</a>
+      </p>
+
       <!-- Hero content -->
       <h1 id="hero-title" class="hero__name">Terry Chang</h1>
-      <p class="hero__tagline">A one-line tagline about Terry goes here.</p>
 
-      <!-- Red seal: decorative monogram -->
-      <span class="seal" aria-hidden="true">TC</span>
-    </section>
+      <!-- About Me: the text itself is the button (no box). Opening it
+           swirls the ball away, lifts the title toward the sun and
+           settles the Bio text into the middle of the screen. -->
+      <div class="hero__about">
+        <button class="about-toggle" type="button"
+                aria-expanded="false" aria-controls="about-panel">
+          <span class="about-toggle__text">About Me</span>
+          <span class="about-toggle__arrow" aria-hidden="true">
+            <svg viewBox="0 0 28 10" focusable="false">
+              <path d="M0 5h26" />
+              <path d="M21.5 1 26 5l-4.5 4" />
+            </svg>
+          </span>
+        </button>
 
-    <!-- =======================================================
-         Bio
-         ======================================================= -->
-    <section id="bio" class="page section section--bio" aria-labelledby="bio-title" data-reveal>
-      <div class="wrap">
-        <h2 id="bio-title" class="bio__title">Bio</h2>
-
-        <div class="bio__text">
-          <p>
-            Hi, I&rsquo;m Terry, a middle school student with an interest in
-            <strong class="brush">technology</strong>.
-          </p>
-          <p>
-            I speak <strong class="brush">Mandarin</strong> and
-            <strong class="brush">English</strong> fluently, and I am
-            currently learning <strong class="brush">Spanish</strong>.
-          </p>
-          <p>
-            Outside of class, I enjoy <strong class="brush">tennis</strong>,
-            and I especially admire
-            <strong class="brush">Carlos Alcaraz</strong>.
-          </p>
-          <p>
-            I used to be part of a <strong class="brush">robotics</strong> team.
-          </p>
+        <div class="about-panel" id="about-panel" aria-hidden="true" inert>
+          <div class="bio__text">
+            <p>
+              Hi, I&rsquo;m Terry, a middle school student with an interest in
+              <a class="brush word" href="#experience" data-page="experience"
+                 data-spotlight="usaco" data-preview="experience">technology</a>.
+            </p>
+            <p>
+              I speak <strong class="brush">Mandarin</strong> and
+              <strong class="brush">English</strong> fluently, and I am
+              currently learning <strong class="brush">Spanish</strong>.
+            </p>
+            <p>
+              Outside of class, I enjoy
+              <a class="brush word" href="#hobbies" data-page="hobbies"
+                 data-preview="hobbies" data-spotlight="tennis">tennis</a>, and I
+              especially admire
+              <a class="brush word" href="https://en.wikipedia.org/wiki/Carlos_Alcaraz"
+                 target="_blank" rel="noopener noreferrer"
+                 data-preview="alcaraz">Carlos Alcaraz</a>.
+            </p>
+            <p>
+              I used to be part of a
+              <a class="brush word" href="#experience" data-page="experience"
+                 data-preview="robotics" data-spotlight="robotics">robotics</a>
+              team.
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -224,11 +236,10 @@
          ======================================================= -->
     <section id="experience" class="page section" aria-labelledby="experience-title" data-reveal>
       <div class="wrap">
-        <p class="eyebrow">02 &middot; Experience</p>
         <h2 id="experience-title" class="section__title">Experience</h2>
 
         <!-- Robotics: hover or focus the photo for the two notes -->
-        <article class="experience-card card glass experience-card--robotics">
+        <article id="robotics" class="experience-card card glass experience-card--robotics">
           <div class="experience-card__text">
             <p class="experience-card__kicker">FTC Robotics</p>
             <h3>Spark Motors</h3>
@@ -237,26 +248,46 @@
               Challenge team. We designed, built and programmed our robots
               together through the season.
             </p>
+            <p>
+              We made the playoffs at the Saratoga Qualifiers, and we also
+              qualified for our second event, the Folsom Qualifier - making
+              playoffs at both.
+            </p>
           </div>
 
-          <figure class="team-photo" tabindex="0">
-            <img src="assets/robotics-team.jpg"
-                 alt="The Spark Motors FTC robotics team in blue hoodies, with our partner team and two robots"
-                 width="1400" height="1050" loading="lazy" />
-            <figcaption class="team-photo__notes">
-              <span class="team-photo__note team-photo__note--top">
-                Only rookie team to reach playoffs (Saratoga Qualifiers)
-              </span>
-              <span class="team-photo__note team-photo__note--bottom">
-                We are the blue hoodied team. The black hoodied team is our
-                partner team in the competition.
-              </span>
-            </figcaption>
+          <!-- Two photos: click / Enter cycles them; hover shows notes -->
+          <figure class="team-photo" tabindex="0" data-gallery
+                  aria-label="Team photos. Press Enter to switch photos.">
+            <span class="team-photo__pin" aria-hidden="true"></span>
+
+            <div class="team-photo__slides">
+              <div class="team-photo__slide is-active">
+                <img src="assets/robotics-team.jpg"
+                     alt="The Spark Motors FTC robotics team in blue hoodies, with our partner team and two robots"
+                     width="1400" height="1050" loading="lazy" />
+                <p class="team-photo__note team-photo__note--top">
+                  Only rookie team to reach playoffs (Saratoga Qualifiers)
+                </p>
+                <p class="team-photo__note team-photo__note--bottom">
+                  We are the blue hoodied team. The black hoodied team is our
+                  partner team in the competition.
+                </p>
+              </div>
+
+              <div class="team-photo__slide">
+                <img src="assets/robot.jpg"
+                     alt="Our FTC robot with its purple intake and mecanum wheels"
+                     width="1400" height="1050" loading="lazy" />
+                <p class="team-photo__note team-photo__note--top">
+                  A picture of our robot aurafarming.
+                </p>
+              </div>
+            </div>
           </figure>
         </article>
 
         <!-- USACO -->
-        <article class="experience-card card glass">
+        <article id="usaco" class="experience-card card glass experience-card--usaco">
           <div class="experience-card__text">
             <p class="experience-card__kicker">USACO</p>
             <h3>Silver</h3>
@@ -267,12 +298,101 @@
     </section>
 
     <!-- =======================================================
+         Hobbies
+         ======================================================= -->
+    <section id="hobbies" class="page section" aria-labelledby="hobbies-title" data-reveal>
+      <div class="wrap hobby-screen">
+        <h2 id="hobbies-title" class="section__title">Hobbies</h2>
+
+        <!-- First screen: title + the Tennis panel only -->
+        <div class="hobby-first">
+          <!-- Tennis. Add more hobby cards by copying one of these. -->
+          <article id="tennis" class="hobby-card hobby-card--tennis card glass" data-fade>
+            <header class="hobby-card__title-row">
+              <h3 class="hobby-card__title">Tennis</h3>
+
+              <img class="academy-logo"
+                   src="assets/images/shan-tennis-academy-logo.svg"
+                   alt="Shan Tennis Academy logo"
+                   width="420" height="320" />
+            </header>
+
+            <div class="tennis-layout">
+              <div class="tennis-layout__main">
+                <p class="hobby-card__lede">
+                  I have been playing tennis for three years, and it is the hobby I
+                  am most dedicated to. I compete in both singles and doubles, and
+                  hard court is my favorite surface. Most recently, my team won
+                  the NorCal 14U Advanced Sectionals. I train at Shan
+                  Tennis Academy, and my idol is Carlos Alcaraz.
+                </p>
+
+                <ul class="hobby-facts">
+                  <li><strong>Level:</strong> Competitive</li>
+                  <li><strong>Singles UTR:</strong> 6.0</li>
+                  <li><strong>Doubles UTR:</strong> 6.3</li>
+                  <li><strong>Most recent event:</strong> NorCal 14U Advanced Sectionals (JTT) - Champions</li>
+                </ul>
+
+                <!-- Type the real coach names where it says [name]. -->
+                <div class="coaches">
+                  <p class="coaches__title">My Coaches</p>
+                  <div class="coaches__row">
+                    <span class="coach-chip glass">Coach 1: [name]</span>
+                    <span class="coach-chip glass">Coach 2: [name]</span>
+                    <span class="coach-chip glass">Coach 3: [name]</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tennis-layout__side">
+                <!-- Tennis photo placeholders.
+                     Replace each slot with an <img> when the photos are ready. -->
+                <div class="photo-stack photo-stack--tennis" aria-hidden="true">
+                  <div class="photo-slot photo-slot--tennis"><span>Tennis photo</span></div>
+                  <div class="photo-slot photo-slot--tennis"><span>Tennis photo</span></div>
+                </div>
+
+                <!-- Coach photo placeholders, level with the coach chips. -->
+                <div class="photo-stack photo-stack--coaches" aria-hidden="true">
+                  <div class="photo-slot photo-slot--coach"><span>Coach</span></div>
+                  <div class="photo-slot photo-slot--coach"><span>Coach</span></div>
+                  <div class="photo-slot photo-slot--coach"><span>Coach</span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+      </div>
+
+      <!-- Everything below the first screen -->
+      <div class="wrap hobby-extra">
+        <div class="hobby-stack">
+          <!-- 3D printing - the endless morphing model -->
+          <article class="hobby-card hobby-card--print card glass">
+            <div class="hobby-card__head">
+              <h3>3D Printing</h3>
+            </div>
+
+            <canvas class="print-canvas" aria-hidden="true"></canvas>
+
+            <p class="hobby-panel__text">
+              Placeholder: what I print, what I design, and what I want to
+              learn next.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
          Coming Soon
 
          Reuse this block:
            1. Copy the <section id="more"> ... </section> below.
            2. Rename id="more" (and the heading id) to your own id.
-           3. Change the heading, eyebrow and the card labels.
+           3. Change the heading and card labels.
            4. Add a nav item:
               <a class="side-nav__link" href="#your-id">
                 <span class="side-nav__label">Your label</span>
@@ -283,7 +403,6 @@
          ======================================================= -->
     <section id="more" class="page section" aria-labelledby="more-title" data-reveal>
       <div class="wrap">
-        <p class="eyebrow">03 &middot; More</p>
         <h2 id="more-title" class="section__title">Coming Soon</h2>
 
         <div class="card-grid">
@@ -308,11 +427,74 @@
     </div>
   </main>
 
-  <!-- Always-visible thin bar: name + GitHub -->
+  <!-- Scroll affordance: only shown on the Hobbies page -->
+  <span class="scroll-hint scroll-hint--left" aria-hidden="true"></span>
+  <span class="scroll-hint scroll-hint--right" aria-hidden="true"></span>
+
+  <!-- Always-visible thin bar: name, sound controls, contact icons -->
   <footer class="status-bar">
-    <span class="status-bar__name">Terry Chang</span>
-    <a class="status-bar__link" href="https://github.com/TerryC127"
-       target="_blank" rel="noopener noreferrer">github.com/TerryC127</a>
+    <a class="status-bar__name" href="#home">Terry Chang</a>
+
+    <!-- Sound: one button for music, one for effects. Hover or
+         focus morphs the volume panel out of whichever one. -->
+    <div class="status-bar__sound">
+      <div class="sound-ctl">
+        <button class="sound-btn" type="button" data-sound="music"
+                aria-label="Background music" aria-pressed="false">
+          <svg class="sound-btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M9 17.5V6l10-2v11.5" />
+            <circle cx="6.5" cy="17.5" r="2.5" />
+            <circle cx="16.5" cy="15.5" r="2.5" />
+          </svg>
+        </button>
+        <div class="sound-panel" role="group" aria-label="Music volume">
+          <div class="sound-panel__head">
+            <span class="sound-panel__label">Music</span>
+            <span class="sound-panel__value">0%</span>
+          </div>
+          <input class="sound-slider" type="range" min="0" max="100" value="70"
+                 data-sound="music" aria-label="Music volume" />
+        </div>
+      </div>
+
+      <div class="sound-ctl">
+        <button class="sound-btn" type="button" data-sound="fx"
+                aria-label="Sound effects" aria-pressed="false">
+          <svg class="sound-btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 13c2.6-7 4.7-7 7.3 0s4.7 7 7.3 0" />
+            <circle cx="18.6" cy="6" r="1.1" />
+          </svg>
+        </button>
+        <div class="sound-panel" role="group" aria-label="Effects volume">
+          <div class="sound-panel__head">
+            <span class="sound-panel__label">Effects</span>
+            <span class="sound-panel__value">0%</span>
+          </div>
+          <input class="sound-slider" type="range" min="0" max="100" value="70"
+                 data-sound="fx" aria-label="Effects volume" />
+        </div>
+      </div>
+    </div>
+
+    <div class="status-bar__links">
+      <a class="status-icon status-icon--github"
+         href="https://github.com/terrytwchang" target="_blank"
+         rel="noopener noreferrer" aria-label="GitHub: github.com/terrytwchang">
+        <svg class="status-icon__svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+        </svg>
+        <span class="status-icon__tip" aria-hidden="true">github.com/terrytwchang</span>
+      </a>
+
+      <a class="status-icon status-icon--mail"
+         href="mailto:terry.tw.chang@gmail.com"
+         aria-label="Email: terry.tw.chang@gmail.com">
+        <svg class="status-icon__svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z" />
+        </svg>
+        <span class="status-icon__tip" aria-hidden="true">terry.tw.chang@gmail.com</span>
+      </a>
+    </div>
   </footer>
 
   <script src="js/script.js" defer></script>

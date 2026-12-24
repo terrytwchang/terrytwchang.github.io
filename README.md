@@ -21,5 +21,6 @@ Then visit <http://localhost:8000>.
 
 ## Pages
 
-Home, Bio, Experience and More. The rail on the right switches pages, each
-page scrolls on its own, and a thin bottom bar links to GitHub.
+Home, Experience, Hobbies and More. The rail on the right switches pages, each
+page scrolls on its own, and a thin bottom bar keeps the name plus GitHub
+and Gmail icons within reach.

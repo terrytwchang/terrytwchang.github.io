@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 320" role="img" aria-labelledby="shan-logo-title">
+  <title id="shan-logo-title">Shan Tennis Academy</title>
+
+  <defs>
+    <clipPath id="shan-ball-clip">
+      <circle cx="210" cy="118" r="88" />
+    </clipPath>
+  </defs>
+
+  <!-- Tennis ball -->
+  <circle cx="210" cy="118" r="88" fill="#D7E64B" stroke="#12335F" stroke-width="9" />
+  <g clip-path="url(#shan-ball-clip)" fill="none" stroke="#FAF8F3" stroke-width="7" stroke-linecap="round">
+    <path d="M138 32 C 206 74, 206 162, 138 204" />
+    <path d="M282 32 C 214 74, 214 162, 282 204" />
+  </g>
+
+  <!-- Suspension cables -->
+  <g fill="none" stroke="#12335F" stroke-width="3" stroke-linecap="round">
+    <path d="M22 150 C 96 88, 146 62, 172 58" />
+    <path d="M172 58 C 202 46, 238 50, 252 64" />
+    <path d="M252 64 C 300 88, 360 112, 400 122" />
+  </g>
+
+  <!-- Vertical suspenders -->
+  <g stroke="#12335F" stroke-width="1.6">
+    <line x1="54" y1="122" x2="50" y2="155" />
+    <line x1="86" y1="102" x2="82" y2="152" />
+    <line x1="118" y1="86" x2="114" y2="149" />
+    <line x1="148" y1="70" x2="145" y2="147" />
+    <line x1="286" y1="86" x2="290" y2="141" />
+    <line x1="318" y1="98" x2="322" y2="138" />
+    <line x1="350" y1="108" x2="354" y2="134" />
+  </g>
+
+  <!-- Bridge towers -->
+  <g fill="#12335F">
+    <path d="M166 54 L 184 54 L 189 192 L 161 192 Z" />
+    <path d="M246 62 L 262 62 L 267 190 L 241 190 Z" />
+  </g>
+
+  <!-- Tower crossbars -->
+  <g stroke="#D7E64B" stroke-width="2.2">
+    <line x1="167" y1="76" x2="186" y2="76" />
+    <line x1="168" y1="98" x2="187" y2="98" />
+    <line x1="169" y1="120" x2="188" y2="120" />
+    <line x1="170" y1="142" x2="189" y2="142" />
+    <line x1="247" y1="84" x2="264" y2="84" />
+    <line x1="248" y1="106" x2="265" y2="106" />
+    <line x1="249" y1="128" x2="266" y2="128" />
+    <line x1="250" y1="150" x2="267" y2="150" />
+  </g>
+
+  <!-- Bridge deck -->
+  <path d="M10 160 C 130 148, 290 136, 410 120" fill="none" stroke="#12335F" stroke-width="15" stroke-linecap="round" />
+  <path d="M18 172 C 140 160, 300 148, 402 132" fill="none" stroke="#12335F" stroke-width="3.5" stroke-linecap="round" />
+
+  <!-- Little Fort Point zigzag -->
+  <path d="M74 158 l 12 -10 8 10 10 -8 6 12" fill="none" stroke="#12335F" stroke-width="3" stroke-linejoin="round" />
+
+  <!-- Wordmark -->
+  <text x="210" y="262" text-anchor="middle" fill="#12335F"
+        font-family="Avenir Next, Avenir, Helvetica, Arial, sans-serif"
+        font-size="74" font-weight="800" letter-spacing="2">SHAN</text>
+  <text x="210" y="294" text-anchor="middle" fill="#12335F"
+        font-family="Avenir Next, Avenir, Helvetica, Arial, sans-serif"
+        font-size="18" font-weight="700" letter-spacing="5.5">TENNIS ACADEMY</text>
+</svg>

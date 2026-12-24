@@ -29,7 +29,7 @@
   --ink-06: rgba(31, 36, 48, 0.06);
 
   /* Glass */
-  --glass-fill: rgba(255, 255, 255, 0.38);
+  --glass-fill: rgba(250, 248, 243, 0.58);
   --glass-border: rgba(255, 255, 255, 0.65);
   --glass-highlight: rgba(255, 255, 255, 0.8);
   --glass-fallback: rgba(250, 248, 243, 0.94);
@@ -71,6 +71,10 @@
     "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono",
     monospace;
 
+  /* The two main fonts: all headings / all body text. */
+  --font-heading: var(--font-serif);
+  --font-body: var(--font-sans);
+
   /* Motion */
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-ink: cubic-bezier(0.65, 0, 0.35, 1);
@@ -79,12 +83,12 @@
      Speed  = duration (longer is slower).
      Amount = how far a layer travels.
      These are the values to tweak to calm things down or up. */
-  --drift-far-duration: 80s;
-  --drift-mid-duration: 60s;
-  --drift-near-duration: 45s;
-  --drift-far-amount: 14px;
-  --drift-mid-amount: 12px;
-  --drift-near-amount: 10px;
+  --drift-far-duration: 50s;
+  --drift-mid-duration: 38s;
+  --drift-near-duration: 28s;
+  --drift-far-amount: 29px;
+  --drift-mid-amount: 24px;
+  --drift-near-amount: 18px;
   --mist-duration: 110s;
   --sun-breathe-duration: 9s;
   --shine-duration: 14s;
@@ -93,7 +97,7 @@
   --rail-space: 3.75rem;
 
   /* Height of the always-visible bottom bar. */
-  --status-height: 2.25rem;
+  --status-height: 2.5rem;
 }
 
 /* ---------------------------------------------------------
@@ -122,7 +126,7 @@ body {
   min-height: 100svh;
   padding-right: var(--rail-space);
   padding-bottom: var(--status-height);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.65;
   color: var(--color-ink);
@@ -133,7 +137,7 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-serif);
+  font-family: var(--font-heading);
   font-weight: 500;
   line-height: 1.15;
 }
@@ -169,6 +173,19 @@ a {
   top: var(--space-4);
 }
 
+/* Visually hidden, still announced by screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ---------------------------------------------------------
    Background ink landscape
    --------------------------------------------------------- */
@@ -179,7 +196,17 @@ a {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  /* The About reveal drifts the whole scene upwards (see the
+     About Me block). This base timing is the closing one (Home
+     click while in Bio): 0.7s ease-out, matching the title's own
+     close so they fall together. Opening keeps 1.6s in-out via
+     the About block below. */
+  transform-origin: 50% 0;
+  transition:
+    translate 0.7s var(--ease-out),
+    scale 0.7s var(--ease-out);
 }
+
 
 /* JS writes the parallax offset here; the inner <g> keeps drifting. */
 .ink-scape__parallax {
@@ -275,9 +302,17 @@ html.is-paused *::after {
   border: 1px solid var(--glass-border);
   box-shadow:
     var(--shadow-soft),
-    inset 0 1px 0 var(--glass-highlight);
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.22);
   -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
   backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
+}
+
+/* Moving panels use a stable translucent tint. Backdrop sampling inside
+   a transformed page can change when the browser promotes its layer. */
+.page .glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* No backdrop-filter support: use a near-solid fill instead. */
@@ -346,6 +381,7 @@ html.is-paused *::after {
 .side-nav__link.is-active .side-nav__bar {
   width: 1.9rem;
   background: var(--color-seal);
+  box-shadow: 0 0 12px rgba(200, 69, 58, 0.45);
 }
 
 .side-nav__link.is-active .side-nav__label {
@@ -392,10 +428,54 @@ html.is-paused *::after {
   text-align: center;
 }
 
+/* Small note in the top-left of the home page, pulsing briefly
+   every few seconds. It is a pill, not a button: it contains a link. */
+.sis-note {
+  position: absolute;
+  top: var(--space-5);
+  left: var(--space-5);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.45em;
+  max-width: min(24rem, calc(100% - var(--space-6)));
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-fill);
+  box-shadow:
+    var(--shadow-soft),
+    inset 0 1px 0 var(--glass-highlight);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--ink-70);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.sis-note__link {
+  position: relative;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--color-jade);
+}
+
+/* A 44px-tall tap target without moving the text. */
+.sis-note__link::before {
+  content: "";
+  position: absolute;
+  inset: -13px -6px;
+}
+
+.sis-note__link:hover {
+  color: var(--color-seal);
+}
+
 /* Keep the hero text above the koi pond. */
-.hero__name,
-.hero__tagline,
-.seal {
+.hero__name {
   position: relative;
   z-index: 1;
 }
@@ -406,20 +486,9 @@ html.is-paused *::after {
   letter-spacing: -0.02em;
 }
 
-.hero__tagline {
-  max-width: 32ch;
-  margin: 0;
-  color: var(--ink-70);
-  font-size: clamp(1rem, 2.5vw, 1.15rem);
-}
-
-/* Hero entrance: name and tagline fade up, seal stamps in. */
+/* Hero entrance: name fades up, seal stamps in. */
 .hero__name {
-  animation: hero-rise 0.9s var(--ease-out) both;
-}
-
-.hero__tagline {
-  animation: hero-rise 0.9s var(--ease-out) 0.15s both;
+  animation: hero-rise 0.9s var(--ease-out) backwards;
 }
 
 @keyframes hero-rise {
@@ -433,38 +502,350 @@ html.is-paused *::after {
   }
 }
 
-/* Red seal monogram */
-.seal {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  margin-top: var(--space-6);
-  border-radius: var(--radius-sm);
-  background: var(--color-seal);
-  color: var(--color-warm-white);
-  font-family: var(--font-serif);
-  font-size: 1.15rem;
-  letter-spacing: 0.03em;
-  box-shadow:
-    inset 0 0 0 2px rgba(250, 248, 243, 0.75),
-    var(--shadow-soft);
-  transform: rotate(-3deg);
-  animation: seal-stamp 0.55s var(--ease-out) 0.45s both;
+/* ---------------------------------------------------------
+   Cinematic motion layer
+   Additive polish for the existing ink / glass language. The
+   effects are transform/opacity/clip based and stay dormant for
+   reduced-motion users.
+   --------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      circle 14rem at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      rgba(255, 255, 255, 0.16),
+      transparent 68%
+    );
+    mix-blend-mode: screen;
+    transition: opacity 0.8s var(--ease-out);
+  }
+
+  body:has(.page.is-current) .hero::after {
+    content: "";
+    position: absolute;
+    inset: 16% 8% 12%;
+    pointer-events: none;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0.82) rotate(-8deg);
+    animation: ink-orbit-in 1.6s var(--ease-ink) 0.7s forwards;
+  }
+
+  body:has(.page.is-current)::before {
+    opacity: 1;
+  }
+
+  .card {
+    position: relative;
+    isolation: isolate;
+    transform: perspective(1000px) rotateX(var(--card-rotate-y, 0deg)) rotateY(var(--card-rotate-x, 0deg));
+    transition: transform 0.55s var(--ease-out), box-shadow 0.55s var(--ease-out);
+  }
+
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.24), transparent 34%);
+    opacity: 0;
+    transition: opacity 0.45s var(--ease-out);
+  }
+
+  .card:hover,
+  .card:focus-within {
+    box-shadow: var(--shadow-lift), 0 0 3rem rgba(255,255,255,.12);
+  }
+
+  .card:hover::after,
+  .card:focus-within::after { opacity: 1; }
+
+  @keyframes ink-orbit-in {
+    to { opacity: .7; transform: scale(1) rotate(0); }
+  }
 }
 
-@keyframes seal-stamp {
+@media (prefers-reduced-motion: reduce) {
+  body::before { display: none; }
+}
+
+
+/* ---------------------------------------------------------
+   About Me - a text-only trigger (no box), its arrow nudging
+   to the right. Opening it runs three motions in parallel: the
+   ball swirls into itself, the title rises to the sun's line,
+   and the Bio text settles into the middle of the screen.
+   --------------------------------------------------------- */
+.hero__about {
+  display: grid;
+  justify-items: center;
+  margin-top: var(--space-4);
+}
+
+.about-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: color 0.3s var(--ease-out), opacity 0.9s var(--ease-out);
+}
+
+.about-toggle:hover {
+  color: var(--color-seal);
+}
+
+.about-toggle__text {
+  position: relative;
+}
+
+/* A thin ink underline draws in from the left on hover / focus. */
+.about-toggle__text::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.2em;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s var(--ease-out);
+}
+
+.about-toggle:hover .about-toggle__text::after,
+.about-toggle:focus-visible .about-toggle__text::after {
+  transform: scaleX(1);
+}
+
+.about-toggle__arrow {
+  display: block;
+  animation: about-arrow 2.2s var(--ease-ink) infinite;
+}
+
+.about-toggle__arrow svg {
+  display: block;
+  width: 1.65rem;
+  height: 0.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Mostly at rest, then a small purposeful nudge to the right. */
+@keyframes about-arrow {
+  0%,
+  45%,
+  100% {
+    transform: translateX(0);
+  }
+  65% {
+    transform: translateX(0.3rem);
+  }
+  82% {
+    transform: translateX(0.1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-toggle__arrow {
+    animation: none;
+  }
+}
+
+/* The Bio text: centred over the hero, hidden until opened. Its
+   position comes from js/script.js, which measures where the
+   lifted title actually ends, so it never crowds it at any size.
+   It keeps clear of the side rail, like the page content does. */
+.about-panel {
+  position: absolute;
+  top: var(--about-panel-top, 30svh);
+  left: calc(50% - var(--rail-space) / 2);
+  width: min(38rem, calc(100% - var(--rail-space) - var(--space-6)));
+  max-height: calc(
+    100svh - var(--about-panel-top, 30svh) - var(--status-height) - 1.5rem
+  );
+  overflow-y: auto;
+  padding-right: var(--space-2);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 0.75rem);
+  transition:
+    opacity 1.3s var(--ease-out),
+    transform 1.5s var(--ease-out),
+    visibility 1.3s;
+}
+
+.hero.is-about .about-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  /* Starts once the title has cleared the middle; the close is
+     immediate (the delay lives only on the open state). */
+  transition-delay: 0.55s;
+}
+
+/* The trigger dissolves once it has done its job. */
+.hero.is-about .about-toggle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+
+/* The title rises well above the sun. The lift is measured in
+   js/script.js and clamped so it always stays on screen. */
+.hero.is-about .hero__name {
+  transform: translateY(calc(-1 * var(--about-lift, 18svh)));
+  transition-duration: 0.6s, 0.6s, 0.6s, 1.6s;
+  transition-timing-function:
+    var(--ease-out), var(--ease-out), var(--ease-out),
+    cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* While the title rises, the whole background scene rises with
+   it - most of the title's lift, plus a scale about the top edge
+   (sized in js/script.js) so the scene still covers the bottom
+   of the screen. Only while actually on Home: the router keeps
+   data-page in sync, so navigating away (e.g. clicking a Bio
+   word through to Hobbies) drops this rule and the scene eases
+   back to its original place, and returning re-applies it.
+   Scoped to the real scene (a direct child of body), never the
+   clones inside previews. The shift and scale values live on
+   <html> (set by js/script.js) for this rule. */
+html[data-page="home"]:has(.hero.is-about) body > .ink-scape {
+  translate: 0 calc(-1 * var(--about-scene-shift, 0px));
+  scale: var(--about-scene-scale, 1.14);
+  /* Opening About: keep the title-matched 1.6s ease-in-out (the
+     faster closing time lives on the base rule above). */
+  transition-duration: 1.6s, 1.6s;
+  transition-timing-function:
+    cubic-bezier(0.65, 0, 0.35, 1),
+    cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* During a section switch the scene must move with the page, not
+   trail it: the page swap is a fast-start 0.65s, while the scene's
+   ease-in-out barely moves at first. So while a switch runs, the
+   scene uses the page swap's own fast-start curve over a shorter
+   1.15s, visibly underway from the first frame in both directions
+   (drifting back when leaving Home, raising when returning).
+   Opening About from the button has no page switch, so it keeps
+   the title-matched timing above. */
+html.is-switching body > .ink-scape,
+html.is-switching[data-page="home"]:has(.hero.is-about) body > .ink-scape {
+  transition:
+    translate 1.15s cubic-bezier(0.33, 0, 0.18, 1),
+    scale 1.15s cubic-bezier(0.33, 0, 0.18, 1);
+}
+
+/* The spotlight preview and live scene start returning to normal
+   together. Keep this selector after the regular .is-switching
+   rule so the transition starts at preview-open, not page handoff. */
+html.is-spotlight-zoom body > .ink-scape,
+html.is-spotlight-zoom[data-page="home"]:has(.hero.is-about) body > .ink-scape {
+  translate: 0 0;
+  scale: 1;
+  transition:
+    translate var(--spotlight-scene-duration, 1.15s) cubic-bezier(0.33, 0, 0.18, 1),
+    scale var(--spotlight-scene-duration, 1.15s) cubic-bezier(0.33, 0, 0.18, 1);
+}
+
+/* A soft rainbow edge glow washes over the screen while the reveal
+   plays, then fades out on its own. Each edge carries a different
+   pastel colour, fading to transparent before the centre, so the
+   frame reads as a rainbow outline without tinting the text. The
+   element lives outside the pages, so it always hugs the real
+   viewport. */
+.about-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(180deg, rgba(252, 165, 165, 0.33), transparent 8.5rem),
+    linear-gradient(90deg, rgba(253, 186, 116, 0.265), transparent 8.5rem),
+    linear-gradient(270deg, rgba(147, 197, 253, 0.265), transparent 8.5rem),
+    linear-gradient(0deg, rgba(196, 181, 253, 0.29), transparent 8.5rem);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(253, 186, 116, 0.19),
+    inset 0 0 2.5rem rgba(134, 239, 172, 0.12),
+    inset 0 0 7rem rgba(196, 181, 253, 0.16);
+}
+
+html.is-about-glow .about-glow {
+  /* Timed to land with the rest of the reveal: the title and
+     scene settle at 1.6s and the Bio panel finishes rising at
+     ~2.05s, so the glow is gone by ~2.1s instead of lingering. */
+  animation: about-glow 2.1s ease-in-out both;
+}
+
+/* One soft bell: it eases in over the first third, holds briefly
+   at its peak, then eases back out - never abrupt. */
+@keyframes about-glow {
   0% {
     opacity: 0;
-    transform: rotate(-3deg) scale(1.8);
+    filter: hue-rotate(0deg) saturate(1.02);
   }
-  60% {
+  25% {
+    opacity: 0.62;
+    filter: hue-rotate(8deg) saturate(1.08);
+  }
+  42% {
     opacity: 1;
-    transform: rotate(-3deg) scale(0.94);
+    filter: hue-rotate(15deg) saturate(1.12);
+  }
+  65% {
+    opacity: 0.68;
+    filter: hue-rotate(21deg) saturate(1.09);
   }
   100% {
-    opacity: 1;
-    transform: rotate(-3deg) scale(1);
+    opacity: 0;
+    filter: hue-rotate(28deg) saturate(1.02);
+  }
+}
+
+/* Reduced motion: no swirl or rise - the ball simply fades and
+   the panel is there at once. */
+@media (prefers-reduced-motion: reduce) {
+  .hero.is-about .hero__name {
+    transition: none;
+  }
+
+  /* The background stays put too. */
+  html[data-page="home"]:has(.hero.is-about) body > .ink-scape {
+    translate: none;
+    scale: none;
+    transition: none;
+  }
+
+  .about-panel {
+    transition: none;
+  }
+
+  html.is-about-glow .about-glow {
+    animation: none;
   }
 }
 
@@ -493,6 +874,18 @@ html.is-paused *::after {
   overflow: hidden;
   padding: clamp(1.25rem, 4vw, 2rem);
   border-radius: var(--radius-lg);
+  background-image: radial-gradient(
+    14rem circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, var(--glow, 0)),
+    transparent 65%
+  );
+}
+
+/* Specular light follows the pointer across the glass. */
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    --glow: 0.5;
+  }
 }
 
 .card h3 {
@@ -551,29 +944,17 @@ html.is-paused *::after {
 }
 
 /* ---------------------------------------------------------
-   Bio - no card, just type and space
+   Bio text - no card, just type and space. It lives in the
+   About panel on the hero now.
    --------------------------------------------------------- */
-.section--bio {
-  padding-block: var(--space-8);
-}
-
-.bio__title {
-  margin: 0 0 var(--space-6);
-  font-size: clamp(3.5rem, 12vw, 7rem);
-  font-style: italic;
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: -0.01em;
-}
-
 .bio__text {
   max-width: 48rem;
-  font-size: clamp(1.05rem, 2.4vw, 1.3rem);
-  line-height: 1.8;
+  font-size: clamp(1rem, 1.7vw, 1.15rem);
+  line-height: 1.75;
 }
 
 .bio__text p {
-  margin-bottom: var(--space-5);
+  margin-bottom: 1.15rem;
 }
 
 .bio__text p:last-child {
@@ -613,15 +994,13 @@ html.is-paused *::after {
   margin-bottom: 0;
 }
 
-/* Team photo: the two notes slide in from the top and bottom
-   edges on hover, or when the figure receives keyboard focus. */
+/* Team photos: two prints pinned to the wall. Hover shows notes;
+   clicking swings the next print down from the pin. */
 .team-photo {
   position: relative;
   margin: 0;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-soft);
-  cursor: help;
+  padding-top: var(--space-2);
+  cursor: pointer;
 }
 
 .team-photo:focus-visible {
@@ -629,14 +1008,93 @@ html.is-paused *::after {
   outline-offset: 3px;
 }
 
+.team-photo__pin {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 6;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #f3a49c,
+    var(--color-seal) 55%,
+    #8f2f28 100%
+  );
+  box-shadow:
+    0 2px 4px rgba(31, 36, 48, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.team-photo__slides {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  perspective: 1400px;
+}
+
+.team-photo__slide {
+  position: absolute;
+  inset: 0;
+  padding: 0.55rem 0.55rem 1.5rem;
+  border-radius: 2px;
+  background: #fffdf8;
+  box-shadow:
+    0 2px 4px rgba(31, 36, 48, 0.08),
+    0 18px 36px rgba(31, 36, 48, 0.14);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.team-photo__slide:nth-child(odd) {
+  --tilt: -1.1deg;
+}
+
+.team-photo__slide:nth-child(even) {
+  --tilt: 1.2deg;
+}
+
+.team-photo__slide.is-active {
+  z-index: 2;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.team-photo__slide.is-leaving {
+  z-index: 3;
+  visibility: visible;
+  animation: photo-out 0.65s var(--ease-ink) both;
+}
+
 .team-photo img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
 }
 
-.team-photo__notes {
-  margin: 0;
+/* The current print flips away from the top pin, revealing the
+   next print already sitting underneath it. */
+@keyframes photo-out {
+  from {
+    opacity: 1;
+    transform: rotateX(0deg) rotate(var(--tilt, 0deg));
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotateX(78deg) rotate(var(--tilt, 0deg));
+  }
 }
 
 .team-photo__note {
@@ -660,19 +1118,366 @@ html.is-paused *::after {
 }
 
 .team-photo__note--top {
-  top: var(--space-2);
+  top: 0.9rem;
   transform: translateY(-12px);
 }
 
 .team-photo__note--bottom {
-  bottom: var(--space-2);
+  bottom: 1.9rem;
   transform: translateY(12px);
 }
 
-.team-photo:hover .team-photo__note,
-.team-photo:focus-within .team-photo__note {
+.team-photo:hover .team-photo__slide.is-active .team-photo__note,
+.team-photo:focus-within .team-photo__slide.is-active .team-photo__note {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* ---------------------------------------------------------
+   Hobbies - tennis dominates, 3D printing gets the morphing
+   wireframe canvas.
+   --------------------------------------------------------- */
+.hobby-stack {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.hobby-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Text on the left; logo and photo slots on the right. */
+.tennis-layout {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 48rem) {
+  .tennis-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, 0.4fr);
+    gap: var(--space-5);
+  }
+}
+
+.tennis-layout__main {
+  min-width: 0;
+}
+
+.tennis-layout__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.hobby-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.hobby-card__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.hobby-card h3 {
+  margin: 0;
+  font-size: clamp(1.9rem, 5vw, 2.8rem);
+}
+
+.hobby-card--tennis h3 {
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+}
+
+/* Keep the Tennis panel exactly one screen: tighter spacing, a
+   narrower side column and a shorter text block. */
+#tennis {
+  padding: 1rem;
+  gap: var(--space-2);
+}
+
+#tennis .hobby-card__lede {
+  line-height: 1.55;
+}
+
+#tennis .tennis-layout {
+  flex: 1;
+  gap: var(--space-4);
+}
+
+#tennis .hobby-facts {
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-2);
+}
+
+#tennis .coaches {
+  margin-top: 0;
+}
+
+.hobby-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.hobby-card__lede {
+  max-width: 46rem;
+  margin: 0;
+  font-size: clamp(1rem, 2.2vw, 1.12rem);
+  line-height: 1.75;
+}
+
+.hobby-panel__text {
+  margin: 0;
+  color: var(--ink-70);
+  font-size: 0.95rem;
+}
+
+.academy-logo {
+  display: block;
+  width: auto;
+  max-width: 60%;
+  height: clamp(2.6rem, 6.5vw, 3.8rem);
+  object-fit: contain;
+  animation: badge-float 6s var(--ease-ink) infinite alternate;
+}
+
+@keyframes badge-float {
+  from {
+    transform: translateY(1px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+/* Facts list */
+.hobby-facts {
+  display: grid;
+  /* min() keeps the column inside very narrow cards (320px phones)
+     instead of overflowing and getting clipped. */
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hobby-facts li {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink-70);
+}
+
+.hobby-facts strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+/* Coaches */
+.coaches {
+  margin-top: var(--space-2);
+}
+
+.coaches__title {
+  margin: 0 0 var(--space-2);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-70);
+}
+
+.coaches__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.coach-chip {
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+}
+
+/* Scroll-in + stagger */
+.hobby-card.fade-up {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 0.8s var(--ease-out),
+    box-shadow 0.6s var(--ease-out);
+}
+
+.hobby-card.fade-up.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.fade-up .hobby-facts li {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.5s var(--ease-out),
+    transform 0.5s var(--ease-out);
+}
+
+.fade-up.is-visible .hobby-facts li {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(0.15s + var(--i, 0) * 0.06s);
+}
+
+/* Gentle hover tilt + glow */
+.hobby-card--tennis {
+  transition:
+    transform 0.6s var(--ease-out),
+    box-shadow 0.6s var(--ease-out);
+}
+
+.hobby-card--tennis:hover,
+.hobby-card--tennis:focus-within {
+  transform: rotate(-0.35deg) translateY(-3px);
+  box-shadow: var(--shadow-lift);
+}
+
+/* First screen of Hobbies: the title plus the Tennis panel only.
+   The wrap fills the viewport above the bottom bar; the panel
+   stretches to whatever the title leaves over. */
+#hobbies {
+  --hobby-pad: var(--space-7);
+  padding-block: var(--hobby-pad);
+}
+
+#hobbies .hobby-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--status-height) - var(--hobby-pad));
+}
+
+.hobby-extra {
+  margin-top: var(--space-5);
+}
+
+.hobby-first {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hobby-first .hobby-card--tennis {
+  flex: 1;
+}
+
+.hobby-stack {
+  margin-top: var(--space-5);
+}
+
+/* Two animated down arrows at the bottom of the screen. */
+.scroll-hint {
+  display: none;
+  position: fixed;
+  bottom: calc(var(--status-height) + var(--space-5));
+  z-index: 6;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-right: 2px solid var(--ink-70);
+  border-bottom: 2px solid var(--ink-70);
+  opacity: 0.5;
+  pointer-events: none;
+  transform: rotate(45deg);
+  transition: opacity 0.35s var(--ease-out);
+  animation: hint-bob 1.8s var(--ease-ink) infinite;
+}
+
+html[data-page="hobbies"] .scroll-hint {
+  display: block;
+}
+
+.scroll-hint--left {
+  left: var(--space-4);
+}
+
+.scroll-hint--right {
+  right: var(--space-4);
+}
+
+.is-switching .scroll-hint,
+html.is-scrolled .scroll-hint {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes hint-bob {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: rotate(45deg) translate(0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: rotate(45deg) translate(4px, 4px);
+  }
+}
+
+/* Coach / tennis photo placeholders. */
+.photo-stack {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.photo-stack--tennis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.photo-stack--coaches {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 1 1 auto;
+  max-height: 12rem;
+}
+
+.photo-slot {
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgba(143, 191, 168, 0.6);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.25);
+  color: var(--ink-70);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+}
+
+.photo-slot--tennis {
+  height: 5.5rem;
+}
+
+.photo-slot--coach {
+  height: auto;
+  font-size: 0.58rem;
+}
+
+/* Endless morphing 3D model for the 3D printing card. */
+.print-canvas {
+  display: block;
+  width: 100%;
+  height: clamp(10rem, 24vh, 14rem);
+  border-radius: var(--radius-md);
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(220, 235, 245, 0.45),
+    rgba(250, 248, 243, 0.05) 70%
+  );
 }
 
 /* Brush-stroke highlight. It starts revealed; JS adds
@@ -712,6 +1517,362 @@ html.is-paused *::after {
 
 .brush--animate.is-visible::before {
   transform: scaleX(1);
+}
+
+/* Clickable highlighted words and their hover/focus preview. */
+.word {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: rgba(200, 69, 58, 0.55);
+}
+
+.word:hover {
+  text-decoration-color: var(--color-seal);
+}
+
+.word-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: min(18rem, calc(100vw - 1rem));
+  padding: 0.4rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: rgba(250, 248, 243, 0.97);
+  box-shadow: var(--shadow-lift);
+  color: var(--color-ink);
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(0.5rem) scale(0.45);
+  transform-origin: 50% 100%;
+  filter: blur(6px);
+  transition:
+    opacity 0.26s var(--ease-out),
+    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.3s var(--ease-out),
+    visibility 0.26s;
+}
+
+.word-preview.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+}
+
+.word-preview__hint {
+  padding: 0 0.3rem;
+  font-size: 0.68rem;
+  color: var(--ink-70);
+}
+
+/* Browser-chrome frame around the real preview. */
+.site-shot {
+  overflow: hidden;
+  border: 1px solid rgba(31, 36, 48, 0.08);
+  border-radius: var(--radius-sm);
+  background: var(--color-warm-white);
+}
+
+.site-shot__chrome {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.45rem;
+  border-bottom: 1px solid rgba(31, 36, 48, 0.06);
+  background: rgba(31, 36, 48, 0.03);
+}
+
+.site-shot__dots {
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-70);
+}
+
+.site-shot__url {
+  flex: 1;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  color: var(--ink-70);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-shot__tag {
+  font-size: 0.42rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-jade);
+}
+
+/* Window that crops the scaled real page. */
+.site-shot__viewport {
+  height: 10.5rem;
+  overflow: hidden;
+  background: var(--color-warm-white);
+}
+
+/* A whole page shrunk down: content + side nav + status bar. */
+.page-thumb {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-warm-white);
+  transform-origin: top left;
+}
+
+/* Layer the cloned background, koi, page and furniture. */
+.page-thumb > .ink-scape,
+.page-thumb > .petals,
+.page-thumb > .koi-pond {
+  position: absolute;
+}
+
+.page-thumb > .ink-scape {
+  z-index: 0;
+}
+
+.page-thumb > .petals {
+  z-index: 1;
+}
+
+.page-thumb > .koi-pond {
+  z-index: 2;
+}
+
+.page-thumb > .page-thumb__page {
+  z-index: 3;
+}
+
+.page-thumb > .side-nav {
+  z-index: 20;
+}
+
+.page-thumb > .status-bar {
+  z-index: 30;
+}
+
+/* In the real page these are fixed; inside a thumb they are pinned
+   to the thumb instead. */
+.page-thumb > .side-nav,
+.page-thumb > .status-bar {
+  position: absolute;
+}
+
+.page-thumb a,
+.page-thumb button {
+  pointer-events: none !important;
+}
+
+.page-thumb__page {
+  scrollbar-width: none;
+}
+
+.page-thumb__page::-webkit-scrollbar {
+  display: none;
+}
+
+.page-thumb--spotlight .is-mini-spotlight,
+.page-thumb .is-mini-spotlight {
+  box-shadow:
+    0 0 0 2px rgba(200, 69, 58, 0.85),
+    0 0 0 5px rgba(200, 69, 58, 0.16),
+    0 0 1.5rem rgba(200, 69, 58, 0.22),
+    var(--shadow-soft);
+}
+
+.site-shot__hint {
+  padding: 0.35rem 0.35rem 0.1rem;
+  font-size: 0.65rem;
+  color: var(--ink-70);
+}
+
+/* Wikipedia content, fetched live from the REST API. */
+.site-shot__wiki {
+  min-height: 8.5rem;
+  padding: 0.55rem 0.6rem;
+}
+
+.site-shot__wiki-thumb {
+  float: right;
+  width: 5.5rem;
+  height: auto;
+  margin: 0 0 0.35rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.site-shot__wiki-mark {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-bottom: 0.3rem;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-warm-white);
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+}
+
+.site-shot__wiki-title {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+.site-shot__wiki-text {
+  margin: 0;
+  font-size: 0.55rem;
+  line-height: 1.5;
+  color: var(--ink-70);
+}
+
+/* Full-screen zoom of a word preview. The element starts transformed
+   onto the preview rect; it stays transparent so the live background
+   scene is continuous underneath the incoming page content. */
+.preview-zoom {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: top left;
+}
+
+/* The zoomed page content has no backdrop of its own. */
+.page-thumb--transparent {
+  background: transparent;
+}
+
+.page-thumb--transparent > .page-thumb__page {
+  background: transparent;
+}
+
+/* The spotlight background follows the same return-to-normal
+   movement as the live scene: it holds the captured starting pose
+   until the real page handoff, then reaches scale 1 / y 0 at the
+   same instant so removing the preview cannot override the final
+   scene position. */
+.page-thumb--spotlight > .ink-scape {
+  animation: preview-scene-return
+    var(--spotlight-scene-duration, 1.15s)
+    cubic-bezier(0.33, 0, 0.18, 1)
+    both;
+}
+
+@keyframes preview-scene-return {
+  from {
+    translate: 0 var(--preview-scene-start-y, 0px);
+    scale: var(--preview-scene-start-scale, 1);
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* No full-screen scan wash: keep this handoff clean and let the
+   captured scene animation provide the motion. */
+.preview-zoom::after {
+  content: none;
+}
+
+
+/* The page inside settles as the frame expands. */
+.preview-zoom .page-thumb {
+  transform-origin: center;
+  animation: thumb-settle 1s var(--ease-out) both;
+}
+
+@keyframes thumb-settle {
+  from {
+    transform: scale(1.05);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Bloom while the preview opens: the colour gathers around the
+   screen edge and pulses outward, with a faint tint left where the
+   preview was clicked. */
+.preview-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  pointer-events: none;
+  background:
+    /* Colour hugging the screen outline. */
+    radial-gradient(
+      120% 95% at 50% 50%,
+      transparent 47%,
+      rgba(205, 230, 76, 0.42) 72%,
+      rgba(143, 191, 168, 0.48) 85%,
+      rgba(200, 69, 58, 0.4) 95%,
+      rgba(220, 235, 245, 0.55) 100%
+    ),
+    /* A soft tint where the preview was clicked. */
+    radial-gradient(
+      42% 30% at var(--bx, 50%) var(--by, 50%),
+      rgba(205, 230, 76, 0.22),
+      transparent 70%
+    );
+  opacity: 0;
+  animation: preview-burst 1s var(--ease-out) forwards;
+}
+
+@keyframes preview-burst {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+/* Robotics card highlight after the zoom. */
+.is-spotlight {
+  position: relative;
+}
+
+.is-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 2px solid var(--color-seal);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 4px rgba(200, 69, 58, 0.12);
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+.is-spotlight.is-spotlight-out::before {
+  opacity: 0;
 }
 
 /* Section fade-up. JS adds .reveal to [data-reveal] targets. */
@@ -805,6 +1966,7 @@ html.pages-ready .pages {
   inset: 0;
   z-index: 5;
   overflow: hidden;
+  perspective: 1600px;
 }
 
 html.pages-ready .page {
@@ -834,238 +1996,48 @@ html.pages-ready .page.is-current {
   transform: scale(1);
 }
 
-/* Direction of the swap, set on <html> by js/script.js:
-   moving to a later page travels left, moving back travels right
-   (like a carousel). --fly is the sign used by the keyframes. */
-html.is-forward {
-  --fly: -1;
-}
-
-html.is-backward {
-  --fly: 1;
-}
-
-/* Incoming page: the opposite of the exit. It arrives as a full
-   warm frame from the far side, then grows and settles exactly
-   into the viewport (radius, sheet and shadow all resolve to 0). */
+/* Page swap: the target page sits behind the frame and rises to
+   full size - one smooth motion, no side travel. The depth comes
+   from translateZ against the perspective on .pages. Opacity stays
+   at its resting value for the entire entrance: glass panels keep
+   the same tint while moving and after they settle. The incoming
+   page has no background of its own, so the shared scene remains
+   continuous behind its content. */
 html.pages-ready .page.is-entering {
-  z-index: 2;
-  animation: page-enter 0.7s var(--ease-out) 0.25s both;
+  z-index: 1;
+  animation: page-enter 0.65s cubic-bezier(0.33, 0, 0.18, 1) both;
 }
 
 @keyframes page-enter {
   0% {
-    opacity: 0;
-    transform: translate3d(calc(var(--fly, 1) * -58%), 0, 0) scale(0.82);
+    transform: translate3d(0, 0, -240px);
     border-radius: var(--radius-lg);
-    background-color: rgba(250, 248, 243, 1);
-    box-shadow: var(--shadow-lift);
-  }
-  30% {
-    opacity: 1;
-  }
-  58% {
-    background-color: rgba(250, 248, 243, 1);
   }
   100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
     border-radius: 0;
-    background-color: rgba(250, 248, 243, 0);
-    box-shadow: 0 0 0 rgba(31, 36, 48, 0);
   }
 }
 
-/* Outgoing page: becomes a warm sheet that zooms out and flies
-   away in the opposite direction, revealing the ink scene. */
+/* Outgoing page: stays in place on top and dissolves, uncovering
+   the arriving page behind it. */
 html.pages-ready .page.is-leaving {
-  z-index: 1;
+  z-index: 2;
   pointer-events: none;
-  animation: page-leave 0.8s var(--ease-out) both;
+  animation: page-leave 0.45s var(--ease-out) both;
 }
 
 @keyframes page-leave {
-  0% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    border-radius: var(--radius-sm);
-    background-color: rgba(250, 248, 243, 1);
-    box-shadow: 0 0 0 rgba(31, 36, 48, 0);
-  }
-  20% {
-    box-shadow:
-      var(--shadow-lift),
-      0 0 0 1px rgba(255, 255, 255, 0.5);
-  }
-  55% {
+  from {
     opacity: 1;
   }
-  100% {
+  to {
     opacity: 0;
-    transform: translate3d(calc(var(--fly, 1) * 42%), 0, 0) scale(0.68);
-    border-radius: var(--radius-lg);
-    background-color: rgba(250, 248, 243, 1);
   }
 }
 
 html.pages-ready .status-bar {
   /* The bar is fixed to the viewport, so it needs no page-mode change. */
-}
-
-/* ---------------------------------------------------------
-   Transition scene - a deeper ink world that shows for a
-   moment behind the zooming pages. Deliberately different from
-   the light background of the site itself.
-   --------------------------------------------------------- */
-.scene {
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  background:
-    radial-gradient(ellipse at 72% 24%, rgba(200, 69, 58, 0.28), transparent 45%),
-    radial-gradient(ellipse at 20% 82%, rgba(143, 191, 168, 0.22), transparent 52%),
-    radial-gradient(ellipse at 50% 110%, rgba(220, 235, 245, 0.16), transparent 55%),
-    linear-gradient(165deg, #10141c 0%, #1f2430 46%, #0b0e14 100%);
-}
-
-/* One quick reveal: in, hold, then fully out by the end of the
-   page transition, so the new page never sits on a dark layer. */
-.scene.is-active {
-  visibility: visible;
-  animation: scene-show 0.95s var(--ease-out) both;
-}
-
-@keyframes scene-show {
-  0% {
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  55% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.scene__enso {
-  position: absolute;
-  top: 10%;
-  left: 7%;
-  width: min(58vmin, 30rem);
-  aspect-ratio: 1;
-  border: 1px solid rgba(220, 235, 245, 0.22);
-  border-right-color: transparent;
-  border-bottom-color: rgba(220, 235, 245, 0.06);
-  border-radius: 50%;
-  transform: rotate(-24deg);
-}
-
-.scene__sun {
-  position: absolute;
-  top: 15%;
-  right: 11%;
-  width: min(38vw, 26rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 48% 45%,
-    rgba(255, 205, 176, 0.95),
-    rgba(200, 69, 58, 0.9) 42%,
-    rgba(200, 69, 58, 0) 70%
-  );
-  opacity: 0.9;
-  transform: scale(0.88);
-  transition: transform 1.6s var(--ease-out);
-}
-
-.scene.is-active .scene__sun {
-  transform: scale(1);
-}
-
-.scene__ridge {
-  position: absolute;
-  right: -10%;
-  bottom: 0;
-  left: -10%;
-  height: 46%;
-  background: linear-gradient(
-    180deg,
-    rgba(143, 191, 168, 0.16),
-    rgba(8, 11, 16, 0.9)
-  );
-  clip-path: polygon(
-    0 62%, 8% 48%, 18% 56%, 30% 34%, 42% 52%, 55% 30%,
-    68% 50%, 80% 38%, 92% 54%, 100% 44%, 100% 100%, 0 100%
-  );
-}
-
-.scene__ridge--far {
-  height: 58%;
-  opacity: 0.45;
-  background: linear-gradient(
-    180deg,
-    rgba(220, 235, 245, 0.12),
-    rgba(12, 16, 23, 0.9)
-  );
-  clip-path: polygon(
-    0 48%, 12% 30%, 25% 46%, 38% 26%, 52% 42%, 66% 22%,
-    78% 40%, 90% 28%, 100% 38%, 100% 100%, 0 100%
-  );
-}
-
-.scene__ridge--near {
-  height: 34%;
-  background: linear-gradient(
-    180deg,
-    rgba(31, 36, 48, 0.4),
-    rgba(5, 7, 10, 0.98)
-  );
-  clip-path: polygon(
-    0 70%, 10% 56%, 22% 66%, 35% 44%, 48% 60%, 62% 40%,
-    75% 58%, 88% 46%, 100% 60%, 100% 100%, 0 100%
-  );
-}
-
-.scene__mist {
-  position: absolute;
-  left: -20%;
-  width: 140%;
-  height: 30%;
-  filter: blur(28px);
-  opacity: 0.6;
-}
-
-.scene__mist--a {
-  bottom: 12%;
-  background: radial-gradient(
-    ellipse at 42% 50%,
-    rgba(220, 235, 245, 0.35),
-    transparent 68%
-  );
-}
-
-.scene__mist--b {
-  bottom: 34%;
-  background: radial-gradient(
-    ellipse at 70% 50%,
-    rgba(143, 191, 168, 0.3),
-    transparent 68%
-  );
-}
-
-.scene__grain {
-  position: absolute;
-  inset: 0;
-  opacity: 0.18;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }
 
 /* ---------------------------------------------------------
@@ -1122,22 +2094,530 @@ html.pages-ready .status-bar {
     transform 0.3s var(--ease-out);
 }
 
-.status-bar__link {
-  pointer-events: auto;
-  color: var(--color-ink);
-  text-underline-offset: 0.25em;
-  text-decoration-color: var(--color-jade);
+.status-bar__links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
-.status-bar__link:hover {
+/* ---------------------------------------------------------
+   Sound controls - two icon buttons in the middle of the bottom
+   bar. Hover or focus morphs a glass volume panel out of
+   whichever one you are on.
+   --------------------------------------------------------- */
+.status-bar__sound {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.sound-ctl {
+  position: relative;
+  display: grid;
+  place-items: center;
+  perspective: 700px;
+}
+
+.sound-btn {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: rgba(31, 36, 48, 0.5);
+  cursor: pointer;
+  transition:
+    color 0.25s var(--ease-out),
+    background-color 0.25s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.sound-btn:hover {
+  background: var(--ink-06);
+}
+
+.sound-btn:active {
+  transform: scale(0.9);
+}
+
+.sound-btn.is-on {
+  color: var(--color-ink);
+}
+
+.sound-btn.is-on .sound-btn__icon {
+  filter: drop-shadow(0 0 5px rgba(143, 191, 168, 0.85));
+}
+
+.sound-btn__icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The panel morphs out of the button on hover / focus. It stays
+   hit-testable while it closes (the delayed visibility), so moving
+   the cursor from the button onto the panel never drops it. */
+.sound-panel {
+  position: absolute;
+  bottom: calc(100% + 0.7rem);
+  left: 50%;
+  display: grid;
+  gap: 0.55rem;
+  width: 15rem;
+  padding: 0.95rem 1.05rem 1.05rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 1rem;
+  background:
+    radial-gradient(130% 100% at 50% 0%, rgba(255, 255, 255, 0.45), transparent 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.08)),
+    var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
+  backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
+  box-shadow:
+    var(--shadow-lift),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0.7rem) scale(0.18) rotateX(-24deg);
+  transform-origin: 50% 100%;
+  filter: blur(9px);
+  transition:
+    opacity 0.3s var(--ease-out) 0.18s,
+    transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.18s,
+    filter 0.35s var(--ease-out) 0.18s,
+    visibility 0.3s 0.18s;
+}
+
+.sound-ctl:hover .sound-panel,
+.sound-ctl:focus-within .sound-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0) scale(1) rotateX(0deg);
+  filter: blur(0);
+  transition-delay: 0s;
+}
+
+/* A light sweeps across the glass as it opens. */
+.sound-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.38) 46%,
+    transparent 60%
+  );
+  background-size: 220% 100%;
+  background-position: 135% 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    background-position 0.9s var(--ease-out),
+    opacity 0.3s var(--ease-out);
+}
+
+.sound-ctl:hover .sound-panel::before,
+.sound-ctl:focus-within .sound-panel::before {
+  opacity: 1;
+  background-position: -35% 0;
+}
+
+/* The panel grows out of the icon: the icon gives way a little. */
+.sound-ctl:hover .sound-btn__icon,
+.sound-ctl:focus-within .sound-btn__icon {
+  transform: scale(0.78);
+  opacity: 0.55;
+}
+
+.sound-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sound-panel__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-70);
+}
+
+/* Little state dot: lights up when the sound is on. */
+.sound-panel__label::before {
+  content: "";
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: rgba(31, 36, 48, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(31, 36, 48, 0.12);
+  transition:
+    background-color 0.3s var(--ease-out),
+    box-shadow 0.3s var(--ease-out);
+}
+
+.sound-btn.is-on + .sound-panel .sound-panel__label::before {
+  background: var(--color-jade);
+  box-shadow: 0 0 7px rgba(143, 191, 168, 0.9);
+}
+
+.sound-panel__value {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--ink-70);
+}
+
+/* Liquid-glass volume slider. The filled part of the track is
+   painted with --fill (registered so it can glide), and the thumb
+   is magnetically pulled to the detents in js/script.js. */
+@property --fill {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 70%;
+}
+
+.sound-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  /* The thumb's width: the track is inset by half of it on each
+     side so the painted dots and fill line up exactly with the
+     thumb centres (which travel inset by the same amount). */
+  --thumb-size: 1.5rem;
+  /* One dot per checkpoint, at the exact thumb-centre positions:
+     0, 25, 50, 75 and 100 of the inset track. */
+  --slider-dots:
+    radial-gradient(circle at 0 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px),
+    radial-gradient(circle at 25% 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px),
+    radial-gradient(circle at 50% 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px),
+    radial-gradient(circle at 75% 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px),
+    radial-gradient(circle at 100% 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px);
+  transition: --fill 0.16s ease-out;
+}
+
+.sound-slider::-webkit-slider-runnable-track {
+  width: calc(100% - var(--thumb-size));
+  margin-inline: calc(var(--thumb-size) / 2);
+  height: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: var(--radius-pill);
+  background:
+    var(--slider-dots),
+    linear-gradient(
+        90deg,
+        rgba(143, 191, 168, 0.95),
+        rgba(205, 230, 76, 0.9)
+      )
+      0 0 / var(--fill, 70%) 100% no-repeat,
+    rgba(255, 255, 255, 0.5);
+  box-shadow:
+    inset 0 1px 2px rgba(31, 36, 48, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.sound-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: calc((0.85rem - 1.5rem) / 2 - 1px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #fff,
+    rgba(250, 248, 243, 0.94) 52%,
+    rgba(214, 232, 243, 0.92)
+  );
+  box-shadow:
+    0 3px 10px rgba(31, 36, 48, 0.35),
+    0 0 0 4px rgba(255, 255, 255, 0.14),
+    inset 0 1px 0 #fff;
+  transition:
+    transform 0.18s var(--ease-out),
+    box-shadow 0.18s var(--ease-out);
+}
+
+.sound-slider:hover::-webkit-slider-thumb {
+  box-shadow:
+    0 3px 12px rgba(31, 36, 48, 0.4),
+    0 0 0 5px rgba(205, 230, 76, 0.22),
+    inset 0 1px 0 #fff;
+}
+
+.sound-slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.sound-slider::-moz-range-track {
+  width: calc(100% - var(--thumb-size));
+  margin-inline: calc(var(--thumb-size) / 2);
+  height: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: var(--radius-pill);
+  background:
+    var(--slider-dots),
+    rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 2px rgba(31, 36, 48, 0.18);
+}
+
+.sound-slider::-moz-range-progress {
+  height: 0.85rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, rgba(143, 191, 168, 0.95), rgba(205, 230, 76, 0.9));
+}
+
+.sound-slider::-moz-range-thumb {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff, rgba(250, 248, 243, 0.94) 52%, rgba(214, 232, 243, 0.92));
+  box-shadow:
+    0 3px 10px rgba(31, 36, 48, 0.35),
+    inset 0 1px 0 #fff;
+}
+
+/* Entry gate: the whole screen, before anything else, asking
+   whether sound is welcome. */
+.sound-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: rgba(250, 248, 243, 0.42);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+
+.sound-gate.is-open {
+  opacity: 1;
+}
+
+/* The gate holds the page still until it is answered. */
+html.is-gated .page {
+  overflow: hidden;
+}
+
+.sound-gate__card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: min(22rem, 100%);
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  transform: translateY(0.9rem) scale(0.9);
+  transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sound-gate.is-open .sound-gate__card {
+  transform: none;
+}
+
+.sound-gate__mark {
+  width: 3rem;
+  height: 2rem;
+  color: var(--color-ink);
+}
+
+.sound-gate__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.sound-gate__text {
+  margin: 0 0 var(--space-2);
+  max-width: 16rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-70);
+}
+
+.sound-gate__note {
+  margin: 0 0 var(--space-4);
+  max-width: 18rem;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--ink-70);
+  opacity: 0.75;
+}
+
+.sound-gate__row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.sound-gate__btn {
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    border-color 0.25s var(--ease-out),
+    background-color 0.25s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.sound-gate__btn:active {
+  transform: scale(0.96);
+}
+
+.sound-gate__btn--yes {
+  border-color: rgba(143, 191, 168, 0.65);
+  background: rgba(143, 191, 168, 0.35);
+}
+
+.sound-gate__btn:hover {
+  border-color: var(--color-jade);
+}
+
+.status-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  pointer-events: auto;
+  color: var(--color-ink);
+  transition:
+    color 0.25s var(--ease-out),
+    background-color 0.25s var(--ease-out);
+}
+
+.status-icon:hover,
+.status-icon:focus-visible {
+  background: var(--ink-06);
+}
+
+.status-icon__svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Phones: same small icons, but a 44px tap target. The negative
+   margin keeps the bar's height unchanged. */
+@media (max-width: 47.99rem) {
+  .status-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-block: -0.5rem;
+  }
+
+  .sound-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+/* Quick press feedback (fast press, slower release). */
+.side-nav__link,
+.status-icon,
+.coach-chip {
+  transition: transform 0.18s var(--ease-out);
+}
+
+.side-nav__link:active,
+.status-icon:active,
+.coach-chip:active {
+  transform: scale(0.96);
+  transition-duration: 0.09s;
+}
+
+/* Tooltip that pops up above the icon on hover or focus. */
+.status-icon__tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 1;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--color-ink);
+  color: var(--color-warm-white);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(0.4rem) scale(0.5);
+  transform-origin: 100% 100%;
+  transition:
+    opacity 0.25s var(--ease-out),
+    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.status-icon:hover .status-icon__tip,
+.status-icon:focus-visible .status-icon__tip {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Little arrow under the tooltip. */
+.status-icon__tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0.6rem;
+  border: 4px solid transparent;
+  border-top-color: var(--color-ink);
+}
+
+.status-bar__name {
+  position: relative;
+  pointer-events: auto;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+/* A 44px-tall tap target without moving the text. */
+.status-bar__name::before {
+  content: "";
+  position: absolute;
+  inset: -13px -8px;
+}
+
+.status-bar__name:hover {
   color: var(--color-seal);
 }
 
-/* The bar steps aside only during the page animation. */
-.is-switching .status-bar {
-  opacity: 0;
-  transform: translateY(100%);
-}
+/* The contact strip stays put during section changes: no
+   slide-away, it simply remains anchored at the bottom. */
 
 /* ---------------------------------------------------------
    Reduced motion: keep the scene complete, just still.
@@ -1148,9 +2628,7 @@ html.pages-ready .status-bar {
   .ink-scape__mist-track,
   .ink-scape__sun-glow,
   .card::after,
-  .hero__name,
-  .hero__tagline,
-  .seal {
+  .hero__name {
     animation: none !important;
   }
 
@@ -1158,8 +2636,10 @@ html.pages-ready .status-bar {
   .side-nav__label,
   .side-nav__bar,
   .status-bar,
-  .team-photo__note {
+  .team-photo__note,
+  .sis-note {
     transition: none !important;
+    animation: none !important;
   }
 
   /* The scene stays complete: everything is simply already there. */
@@ -1174,16 +2654,49 @@ html.pages-ready .status-bar {
     transition: none;
   }
 
-  .coming-card,
-  .scene__sun {
+  .scroll-hint {
+    animation: none !important;
+  }
+
+  .hobby-card--tennis:hover,
+  .hobby-card--tennis:focus-within {
+    transform: none;
+  }
+
+  .word-preview,
+  .preview-zoom,
+  .sound-panel,
+  .sound-panel::before,
+  .sound-gate,
+  .sound-gate__card,
+  .is-spotlight::before {
+    transition: none !important;
+  }
+
+  .coming-card {
     animation: none !important;
     transition: none !important;
   }
 
   html.pages-ready .page.is-entering,
   html.pages-ready .page.is-leaving,
-  .scene.is-active {
+  .page-thumb--spotlight > .ink-scape {
     animation: none !important;
+  }
+}
+
+/* Respect system appearance preferences beyond motion. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass {
+    border-color: var(--color-ink);
   }
 }
 
@@ -1226,12 +2739,31 @@ html.pages-ready .status-bar {
   }
 }
 
+/* Touch screens wider than a phone (tablets): keep 44px tap
+   targets too. Mouse-driven layouts are untouched. */
+@media (pointer: coarse) {
+  .side-nav__link {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .status-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-block: -0.5rem;
+  }
+}
+
 /* ---------------------------------------------------------
    Larger screens
    --------------------------------------------------------- */
 @media (min-width: 48rem) {
   :root {
     --rail-space: 10rem;
+  }
+
+  #hobbies {
+    --hobby-pad: var(--space-8);
   }
 
   .section {
