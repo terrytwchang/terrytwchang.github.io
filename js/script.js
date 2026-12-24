@@ -114,7 +114,9 @@ const POND = {
   let currentPage = null;
   let pageTimer = 0;
   let queuedPage = null;
+  let activeSpotlight = null;
   let hobbiesPage = null;
+
 
   // The down arrows belong to the first screen of Hobbies only.
   function updateScrollHints() {
@@ -172,6 +174,11 @@ const POND = {
       return;
     }
 
+    // A separate navigation cancels any unfinished preview zoom.
+    if (activeSpotlight) {
+      activeSpotlight.cancel();
+    }
+
     // Clicking the page you are on returns it to the top.
     if (next === currentPage) {
       next.scrollTo({
@@ -214,6 +221,7 @@ const POND = {
     // The "Main" nav item now represents the landing page too.
     setActiveNav(id);
     document.documentElement.dataset.page = id;
+    document.dispatchEvent(new CustomEvent('sitepagechange', { detail: id }));
     updateDocumentTitle(next);
 
     next.hidden = false;
@@ -292,7 +300,9 @@ const POND = {
 
         showPage(queued.id, false);
       }
-    }, PAGE_TRANSITION_MS);
+    }, document.documentElement.classList.contains('is-tennis-mode')
+      ? (window.TennisScene?.navigationSeconds || 0.6) * 1000
+      : PAGE_TRANSITION_MS);
   }
 
   function setupPages() {
@@ -381,7 +391,8 @@ const POND = {
     height,
     includeBackdrop = true,
     includeChrome = true,
-    transparentPage = false
+    transparentPage = false,
+    freeze = false
   ) {
     const thumb = document.createElement('div');
     thumb.className = transparentPage || !includeBackdrop
@@ -412,6 +423,21 @@ const POND = {
         inkClone.style.scale = String(sceneScale);
         inkClone.style.setProperty('--preview-scene-start-y', `${sceneY}px`);
         inkClone.style.setProperty('--preview-scene-start-scale', String(sceneScale));
+        if (freeze) {
+          // Capture the current drawing motion, then place the scene in
+          // its destination pose for the entire zoom.
+          const selector = '.ink-scape__drift, .ink-scape__mist-track, .ink-scape__sun-glow';
+          const originals = ink.querySelectorAll(selector);
+          inkClone.querySelectorAll(selector).forEach((node, i) => {
+            if (!originals[i]) return;
+            const style = getComputedStyle(originals[i]);
+            node.style.transform = style.transform;
+            node.style.opacity = style.opacity;
+          });
+          inkClone.style.translate = '0px 0px';
+          inkClone.style.scale = '1';
+          inkClone.style.transform = 'none';
+        }
         inkClone.setAttribute('aria-hidden', 'true');
         thumb.appendChild(inkClone);
       }
@@ -502,6 +528,7 @@ const POND = {
       const nav = document.querySelector('.side-nav');
       if (nav) {
         const navClone = nav.cloneNode(true);
+        navClone.querySelectorAll('.tennis-nav-ball').forEach((ball) => ball.remove());
         navClone.querySelectorAll('.side-nav__link').forEach((link) => {
           link.removeAttribute('aria-current');
           link.classList.toggle(
@@ -801,8 +828,8 @@ const POND = {
     }, 3000);
   }
 
-  // Zoom a full-size page view up from the preview, then reveal the
-  // real destination page with its normal transparent page transition.
+  // Zoom one frozen frame. The destination page is revealed only after
+  // the outer frame has finished moving.
   function openSpotlight(pageId, targetId, word) {
     const targetPage = pageById(pageId);
     const target = document.getElementById(targetId);
@@ -812,128 +839,89 @@ const POND = {
       return;
     }
 
-    const finish = (instant = false) => {
-      showPage(pageId, true, instant);
-      requestAnimationFrame(() => {
-        // Use the same centering math as the full-screen preview
-        // thumb so its content and the real page line up exactly
-        // during the final handoff crossfade.
-        // Match centerThumb's layout-coordinate calculation; scrollTop
-        // clamps at the page end when the target sits near the bottom.
-        const centeredScroll =
-          target.offsetTop - window.innerHeight / 2 + target.offsetHeight / 2;
-        targetPage.scrollTop = Math.max(
-          0,
-          Math.min(
-            centeredScroll,
-            targetPage.scrollHeight - targetPage.clientHeight
-          )
-        );
-      });
+    const finish = () => {
+      showPage(pageId, true, true);
+      const centeredScroll =
+        target.offsetTop - window.innerHeight / 2 + target.offsetHeight / 2;
+      targetPage.scrollTop = Math.max(
+        0,
+        Math.min(centeredScroll, targetPage.scrollHeight - targetPage.clientHeight)
+      );
       spotlightCard(target);
     };
 
     if (isReduced()) {
-      finish(true);
+      finish();
       return;
     }
 
     const previewEntry = wordPreviews.get(word);
-    const source = previewEntry ? previewEntry.box : word;
+    const source = previewEntry
+      ? previewEntry.box.querySelector('.site-shot__viewport') || previewEntry.box
+      : word;
     const rect = source.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const handoffAt = Math.max(0, PAGE_TRANSITION_MS - 80);
-    const sceneDuration = 1150;
-    const zoomDuration = sceneDuration + 180;
-    const sceneFinishOffset = sceneDuration / zoomDuration;
-    document.documentElement.style.setProperty(
-      '--spotlight-scene-duration',
-      `${sceneDuration}ms`
-    );
-    document.documentElement.classList.add('is-spotlight-zoom');
-
     const overlay = document.createElement('div');
     overlay.className = 'preview-zoom';
     overlay.setAttribute('aria-hidden', 'true');
 
-    // Carry a snapshot of the current background in the zoom frame,
-    // with no opaque page fill or cloned furniture. The scene clone
-    // starts in the live scene's exact pose, then uses the same delay,
-    // duration and easing as the real scene's return-to-normal motion.
-    const thumb = buildPageThumb(pageId, targetId, vw, vh, true, false, true);
+    const thumb = buildPageThumb(pageId, targetId, vw, vh, true, true, false, true);
     thumb.classList.add('page-thumb--spotlight');
+    const frozenTarget = thumb.querySelector('[data-thumb-target]');
+    if (frozenTarget) {
+      frozenTarget.classList.remove('is-mini-spotlight');
+      frozenTarget.classList.add('is-spotlight');
+    }
     overlay.appendChild(thumb);
-
-    overlay.style.width = `${vw}px`;
-    overlay.style.height = `${vh}px`;
-    overlay.style.transform =
-      `translate(${rect.left}px, ${rect.top}px) ` +
-      `scale(${rect.width / vw}, ${rect.height / vh})`;
-
+    overlay.style.width = vw + 'px';
+    overlay.style.height = vh + 'px';
+    const startTransform =
+      `translate(${rect.left}px, ${rect.top}px) scale(${rect.width / vw}, ${rect.height / vh})`;
+    overlay.style.transform = startTransform;
     document.body.appendChild(overlay);
     centerThumb(thumb, vh);
 
-    // No extra full-screen burst layer: the captured scene and
-    // incoming page already provide the motion and color. The zoom
-    // fades only after the scene has converged with the live one.
-
-    // Grow the page content from the word preview, settle at full
-    // size, keep it opaque through the real page/scene transition,
-    // then fade in a short final crossfade.
-    const startTransform =
-      `translate(${rect.left}px, ${rect.top}px) ` +
-      `scale(${rect.width / vw}, ${rect.height / vh})`;
-    const overshootTransform =
-      `translate(${(-vw * 0.006).toFixed(1)}px, ${(-vh * 0.006).toFixed(1)}px) ` +
-      'scale(1.014)';
-
     let zoom = null;
-
-    if (typeof overlay.animate === 'function') {
-      zoom = overlay.animate(
-        [
-          {
-            transform: startTransform,
-            opacity: 0.92,
-            easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
-          },
-          {
-            transform: overshootTransform,
-            opacity: 1,
-            offset: 0.62,
-            easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)'
-          },
-          {
-            transform: 'translate(0, 0) scale(1)',
-            opacity: 1,
-            offset: sceneFinishOffset,
-            easing: 'ease-in'
-          },
-          {
-            transform: 'translate(0, 0) scale(1)',
-            opacity: 0,
-            offset: 1
-          }
-        ],
-        { duration: zoomDuration, fill: 'both' }
-      );
-    } else {
-      overlay.style.transform = 'none';
-    }
-
-    // Use the ordinary page switch so its transparent incoming
-    // content and live background-scene timing apply here too.
-    window.setTimeout(() => finish(), handoffAt);
-
-    window.setTimeout(() => {
-      if (zoom) {
-        zoom.cancel();
-      }
+    const cleanup = () => {
+      if (zoom) zoom.cancel();
       overlay.remove();
       document.documentElement.classList.remove('is-spotlight-zoom');
-      document.documentElement.style.removeProperty('--spotlight-scene-duration');
-    }, zoomDuration + 40);
+    };
+    const run = { cancel() {
+      if (activeSpotlight !== run) return;
+      activeSpotlight = null;
+      cleanup();
+    } };
+    activeSpotlight = run;
+
+    const commit = () => {
+      if (activeSpotlight !== run) return;
+      activeSpotlight = null;
+      document.documentElement.classList.add('is-spotlight-zoom');
+      finish();
+      // Keep the frame in place until the destination has been laid out.
+      requestAnimationFrame(() => requestAnimationFrame(cleanup));
+    };
+
+    if (typeof overlay.animate !== 'function') {
+      commit();
+      return;
+    }
+
+    zoom = overlay.animate(
+      [
+        { transform: startTransform, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+        {
+          transform: `translate(${-vw * 0.006}px, ${-vh * 0.006}px) scale(1.014)`,
+          offset: 0.72,
+          easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)'
+        },
+        { transform: 'translate(0, 0) scale(1)' }
+      ],
+      { duration: 1150, fill: 'both' }
+    );
+    zoom.finished.then(commit, () => {});
   }
 
   function setupWordActions() {
@@ -2127,7 +2115,7 @@ const POND = {
     const lfoGain = ctx.createGain();
 
     gain.gain.value = 0.0001;
-    gain.gain.setTargetAtTime(0.01, ctx.currentTime, 3);
+    gain.gain.setTargetAtTime(0.022, ctx.currentTime, 3);
 
     filter.type = 'lowpass';
     filter.frequency.value = 520;
@@ -2215,13 +2203,13 @@ const POND = {
     const feedback = ctx.createGain();
     const echoWet = ctx.createGain();
 
-    dry.gain.value = 0.5;
-    wet.gain.value = 0.55;
+    dry.gain.value = 0.42;
+    wet.gain.value = 0.68;
     delay.delayTime.value = 0.46;
-    feedback.gain.value = 0.22;
-    echoWet.gain.value = 0.28;
+    feedback.gain.value = 0.24;
+    echoWet.gain.value = 0.3;
 
-    convolver.buffer = makeReverbImpulse(ctx, 3.2);
+    convolver.buffer = makeReverbImpulse(ctx, 3.8);
 
     input.connect(dry);
     dry.connect(sound.musicGain);
@@ -2259,18 +2247,19 @@ const POND = {
 
     osc.type = 'sine';
     osc.frequency.value = freq;
-    osc.detune.value = (Math.random() - 0.5) * 5;
+    osc.detune.value = (Math.random() - 0.5) * 6;
 
     glint.type = 'sine';
     glint.frequency.value = freq * 2;
-    glintGain.gain.value = 0.16;
+    glintGain.gain.value = 0.12;
 
     filter.type = 'lowpass';
-    filter.frequency.value = Math.min(2400, freq * 6);
-    filter.Q.value = 0.3;
+    filter.frequency.value = Math.min(1800, freq * 4.5);
+    filter.Q.value = 0.25;
 
+    // Soft attack and long tail for a smooth, vibey feel.
     gain.gain.setValueAtTime(0.0001, when);
-    gain.gain.linearRampToValueAtTime(peak, when + 0.035);
+    gain.gain.linearRampToValueAtTime(peak, when + 0.08);
     gain.gain.exponentialRampToValueAtTime(0.0001, when + decay);
 
     osc.connect(filter);
@@ -2308,7 +2297,7 @@ const POND = {
     osc.frequency.value = MUSIC_BASS[sound.drone.chord];
 
     gain.gain.setValueAtTime(0.0001, when);
-    gain.gain.linearRampToValueAtTime(0.022, when + 1.2);
+    gain.gain.linearRampToValueAtTime(0.04, when + 1.2);
     gain.gain.exponentialRampToValueAtTime(0.0001, when + 7);
 
     osc.connect(gain);
@@ -2341,7 +2330,7 @@ const POND = {
       // A new phrase: shift the pad and put a low root underneath.
       if (walk.left <= 0) {
         moveMusicChord(time);
-        walk.left = 3 + Math.floor(Math.random() * 5);
+        walk.left = 5 + Math.floor(Math.random() * 5);
         playMusicBass(time + 0.1);
       }
 
@@ -2358,27 +2347,27 @@ const POND = {
 
       playMusicNote(
         MUSIC_SCALE[walk.index],
-        0.016 + Math.random() * 0.014,
+        0.03 + Math.random() * 0.016,
         time,
-        3.2 + Math.random() * 2.4
+        3.6 + Math.random() * 2.4
       );
 
       // Now and then a faint answer a few scale steps above.
-      if (Math.random() < 0.22) {
+      if (Math.random() < 0.28) {
         playMusicNote(
           MUSIC_SCALE[Math.min(MUSIC_SCALE.length - 1, walk.index + 3)],
-          0.008 + Math.random() * 0.006,
-          time + 0.42,
-          2.4
+          0.014 + Math.random() * 0.01,
+          time + 0.36,
+          2.8
         );
       }
 
       walk.left -= 1;
 
-      // Quicker inside a phrase, then a long, quiet breath.
+      // Fast, flowing notes with a tiny breath between phrases.
       return walk.left > 0
-        ? 0.9 + Math.random() * 1.9
-        : 6 + Math.random() * 6;
+        ? 0.55 + Math.random() * 0.45
+        : 1.2 + Math.random() * 0.8;
     };
 
     // Notes live on the audio clock, not on timers. Browsers throttle
@@ -2917,8 +2906,7 @@ const POND = {
   // One loop for everything
   // -------------------------------------------------------
   function tick(now) {
-    if (document.hidden || isReduced()) {
-      state.rafId = null;
+    if (state.rafId === null) {
       return;
     }
 
@@ -2927,8 +2915,15 @@ const POND = {
     }
 
     // Clamp dt: returning from a hidden tab cannot jump the scene.
-    const dt = Math.min((now - state.lastTime) / 1000, 0.05);
+    const rawDt = (now - state.lastTime) / 1000;
     state.lastTime = now;
+
+    if (document.hidden || isReduced()) {
+      state.rafId = null;
+      return;
+    }
+
+    const dt = Math.min(rawDt, 0.05);
     state.time += dt;
 
     updateParallax(dt);
@@ -2964,13 +2959,13 @@ const POND = {
   // Input + lifecycle
   // -------------------------------------------------------
   // Pointer work is batched into one rAF: read layout once, write once.
-  const pointerState = { x: 0, y: 0, target: null };
+  const pointerState = { x: 0, y: 0 };
   let pointerFrame = 0;
 
   function flushPointer() {
     pointerFrame = 0;
 
-    const { x, y, target } = pointerState;
+    const { x, y } = pointerState;
 
     if (pondCanvas) {
       const rect = pondCanvas.getBoundingClientRect();
@@ -2985,13 +2980,6 @@ const POND = {
       }
     }
 
-    const card = target && target.closest ? target.closest('.card') : null;
-
-    if (card) {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${x - rect.left}px`);
-      card.style.setProperty('--my', `${y - rect.top}px`);
-    }
   }
 
   window.addEventListener(
@@ -2999,7 +2987,6 @@ const POND = {
     (event) => {
       pointerState.x = event.clientX;
       pointerState.y = event.clientY;
-      pointerState.target = event.target;
 
       if (!pointerFrame) {
         pointerFrame = requestAnimationFrame(flushPointer);
@@ -3063,6 +3050,7 @@ const POND = {
     const toggle = hero ? hero.querySelector('.about-toggle') : null;
     const panel = hero ? hero.querySelector('.about-panel') : null;
     const title = hero ? hero.querySelector('.hero__name') : null;
+    const back = panel ? panel.querySelector('.about-back') : null;
 
     if (!hero || !toggle || !panel || !title) {
       return;
@@ -3072,47 +3060,81 @@ const POND = {
     // Measured, not guessed: the title is huge on wide screens,
     // so a fixed vh offset would crowd the text at some sizes.
     const placeAbout = () => {
-      // Only a resize while open finds the title already lifted;
-      // a fresh open measures the resting layout.
-      const lift = hero.classList.contains('is-about')
-        ? parseFloat(hero.style.getPropertyValue('--about-lift')) || 0
-        : 0;
+      if (document.documentElement.classList.contains('is-tennis-mode')) {
+        // Use the title's layout box, independent of the court pose it is leaving.
+        const top = Math.max(28, Math.min(76, window.innerHeight * 0.085));
+        const lift = Math.max(0, title.offsetTop - top);
+        const gap = Math.max(28, Math.min(48, window.innerHeight * 0.05));
+        const titleCenter = title.offsetLeft + title.offsetWidth / 2;
+        // Both poses use the individual translate and scale properties. This
+        // keeps the court title and the Bio title on one continuous path.
+        hero.style.setProperty('--tennis-bio-title-x', `${Math.round(panel.offsetLeft - titleCenter)}px`);
+        hero.style.setProperty('--tennis-bio-title-y', `${-Math.round(lift)}px`);
+        hero.style.setProperty('--about-lift', `${Math.round(lift)}px`);
+        hero.style.setProperty('--about-panel-top', `${Math.round(title.offsetTop - lift + title.offsetHeight + gap)}px`);
+        return;
+      }
+      // Read the actual animated position. The target lift can be ahead of
+      // the visible title during a close/reopen or a resize.
       const rect = title.getBoundingClientRect();
-      // Undo the applied lift to get the resting layout.
-      const restCenter = rect.top + rect.height / 2 + lift;
-      const restBottom = rect.bottom + lift;
+      const titleStyle = getComputedStyle(title);
+      const titleY = titleStyle.transform === 'none'
+        ? 0
+        : new DOMMatrixReadOnly(titleStyle.transform).m42;
+      const restCenter = rect.top + rect.height / 2 - titleY;
+      const restBottom = rect.bottom - titleY;
+
+      const inkEl = document.querySelector('.ink-scape');
+      const inkCS = inkEl ? getComputedStyle(inkEl) : null;
+      const shiftMatch = inkCS && inkCS.translate.match(/(-?[\d.]+)px\s*$/);
+      const curShift = shiftMatch ? -parseFloat(shiftMatch[1]) : 0;
+      const curScale = inkCS && inkCS.scale !== 'none'
+        ? parseFloat(inkCS.scale) || 1
+        : 1;
 
       const sun = document.querySelector('.ink-scape__sun-disc');
       const sunRect = sun ? sun.getBoundingClientRect() : null;
-      // Higher than the sun: the title's centre lands above the
-      // top edge of the sun disc.
+      // Undo the current scene pose to get the resting sun position.
+      const restSunTop = sunRect
+        ? (sunRect.top + curShift) / curScale
+        : window.innerHeight * 0.18;
+      const restSunCenter = sunRect
+        ? (sunRect.top + sunRect.height / 2 + curShift) / curScale
+        : window.innerHeight * 0.28;
+
+      // Higher than the sun: the title's centre lands well above
+      // the sun disc's top edge.
       const aboveSun = Math.min(
-        56,
-        Math.max(28, window.innerHeight * 0.06)
+        80,
+        Math.max(44, window.innerHeight * 0.09)
       );
-      const target = sunRect
-        ? sunRect.top - aboveSun
-        : window.innerHeight * 0.14;
+      const lowerOffset = Math.min(56, Math.max(38, window.innerHeight * 0.055));
+      const target = restSunTop - aboveSun + lowerOffset;
 
       // Keep the title on screen and just clear of the sister pill.
-      const minCenter = rect.height / 2 + 60;
+      const minCenter = rect.height / 2 + 52;
       const nextLift = Math.max(
         0,
         Math.min(restCenter - target, restCenter - minCenter)
       );
 
       hero.style.setProperty('--about-lift', `${Math.round(nextLift)}px`);
-      // The background scene drifts up most of the title's lift;
-      // it scales just enough (about the top edge) that its
-      // bottom still covers the screen afterwards.
-      const sceneShift = Math.round(nextLift * 0.9);
+
+      // Scale about the top edge just enough to keep the scene covering
+      // the viewport as it rises. Solve the position directly so repeated
+      // opens never accumulate the previous animation's target.
+      const vh = Math.max(window.innerHeight, 1);
       const sceneScale = Math.min(
-        1.3,
-        1 + (sceneShift + 24) / Math.max(window.innerHeight, 1)
+        1.7,
+        1 + (nextLift + 12) / Math.max(1, vh - restSunCenter)
       );
+      const sceneShift = Math.max(0, Math.min(
+        nextLift + restSunCenter * (sceneScale - 1),
+        (sceneScale - 1) * vh
+      ));
       document.documentElement.style.setProperty(
         '--about-scene-shift',
-        `${sceneShift}px`
+        `${Math.round(sceneShift)}px`
       );
       document.documentElement.style.setProperty(
         '--about-scene-scale',
@@ -3141,14 +3163,17 @@ const POND = {
     };
 
     const setOpen = (open) => {
+      // Measure and set the destination before changing state. Layout reads
+      // after the class change can start a transition toward an old pose.
+      if (open) placeAbout();
+      hero.classList.toggle('is-about', open);
+
       if (open) {
-        placeAbout();
         startGlow();
       } else {
         stopGlow();
       }
 
-      hero.classList.toggle('is-about', open);
       toggle.setAttribute('aria-expanded', String(open));
       toggle.inert = open;
       panel.setAttribute('aria-hidden', String(!open));
@@ -3157,12 +3182,37 @@ const POND = {
     };
 
     toggle.addEventListener('click', () => setOpen(true));
+    const closeAbout = () => {
+      if (!hero.classList.contains('is-about')) return;
+      const restoreFocus = panel.contains(document.activeElement);
+      setOpen(false);
+      if (restoreFocus) toggle.focus({ preventScroll: true });
+    };
+    back?.addEventListener('click', closeAbout);
+    document.addEventListener('requestaboutclose', () => {
+      if (!hero.classList.contains('is-about')) return;
+      // Hide the Bio before the mode switch moves the title back to center.
+      panel.style.transition = 'none';
+      closeAbout();
+      void panel.offsetWidth;
+      panel.style.removeProperty('transition');
+    });
 
     window.addEventListener('resize', () => {
-      if (hero.classList.contains('is-about')) {
+      if (hero.classList.contains('is-about') && document.documentElement.dataset.page === 'home') {
         placeAbout();
       }
     }, { passive: true });
+    document.addEventListener('tennismodeexit', () => {
+      if (hero.classList.contains('is-about') && document.documentElement.dataset.page === 'home') {
+        placeAbout();
+      }
+    });
+    document.addEventListener('sitepagechange', (event) => {
+      if (event.detail === 'home' && hero.classList.contains('is-about')) {
+        requestAnimationFrame(placeAbout);
+      }
+    });
 
     // Clicking Home (or the name in the bar) while already home
     // closes About again, so the hero can be restored.
@@ -3170,15 +3220,12 @@ const POND = {
       .querySelectorAll('.side-nav__link[href="#home"], .status-bar__name')
       .forEach((link) => {
         link.addEventListener('click', () => {
-          if (hero.classList.contains('is-about')) {
-            setOpen(false);
-          }
+          closeAbout();
         });
       });
   }
 
-  // -------------------------------------------------------
-  // Init
+  // =======================================================
   // -------------------------------------------------------
   createPetals();
   setupPond();
@@ -3203,14 +3250,13 @@ const POND = {
 
 // =========================================================
 // Cinematic polish
-// Pointer light, card tilt, and scroll-linked depth are kept in
+// Card tilt and scroll-linked depth are kept in
 // a separate additive module so the original interaction systems
 // remain easy to reason about and easy to disable.
 // =========================================================
 (() => {
   'use strict';
 
-  const root = document.documentElement;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(pointer: fine)');
   if (reduceMotion.matches || !finePointer.matches) return;
@@ -3220,9 +3266,6 @@ const POND = {
 
   function flushPointer() {
     pointer.frame = 0;
-    root.style.setProperty('--pointer-x', `${pointer.x}px`);
-    root.style.setProperty('--pointer-y', `${pointer.y}px`);
-
     cards.forEach((card) => {
       if (!card.matches(':hover')) return;
       const rect = card.getBoundingClientRect();

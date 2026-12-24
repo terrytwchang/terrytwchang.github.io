@@ -78,6 +78,9 @@
   /* Motion */
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-ink: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Shared timing for the About Me title + background rise. */
+  --about-rise-duration: 1.5s;
+  --about-rise-ease: cubic-bezier(0.45, 0, 0.2, 1);
 
   /* Ambient motion tunables ---------------------------------
      Speed  = duration (longer is slower).
@@ -204,7 +207,9 @@ a {
   transform-origin: 50% 0;
   transition:
     translate 0.7s var(--ease-out),
-    scale 0.7s var(--ease-out);
+    scale 0.7s var(--ease-out),
+    transform 0.7s var(--ease-out),
+    opacity 0.7s var(--ease-out);
 }
 
 
@@ -337,12 +342,12 @@ html.is-paused *::after {
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-2);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   transform: translateY(-50%);
   transition:
-    padding 0.5s var(--ease-out),
-    border-radius 0.5s var(--ease-out),
-    box-shadow 0.5s var(--ease-out);
+    padding 0.22s var(--ease-out),
+    border-radius 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out);
 }
 
 .side-nav__link {
@@ -363,18 +368,19 @@ html.is-paused *::after {
   text-transform: uppercase;
   white-space: nowrap;
   transition:
-    font-size 0.45s var(--ease-out),
-    color 0.45s var(--ease-out);
+    font-size 0.22s var(--ease-out),
+    color 0.22s var(--ease-out);
 }
 
 .side-nav__bar {
+  position: relative;
   width: 1.1rem;
   height: 0.2rem;
   border-radius: var(--radius-pill);
   background: rgba(31, 36, 48, 0.32);
   transition:
-    width 0.45s var(--ease-out),
-    background-color 0.45s var(--ease-out);
+    width 0.22s var(--ease-out),
+    background-color 0.22s var(--ease-out);
 }
 
 /* Active section: longer, darker, coloured bar */
@@ -489,6 +495,11 @@ html.is-paused *::after {
 /* Hero entrance: name fades up, seal stamps in. */
 .hero__name {
   animation: hero-rise 0.9s var(--ease-out) backwards;
+  transition:
+    transform .7s var(--ease-out),
+    translate .6s var(--ease-out),
+    scale .9s var(--ease-out),
+    color .6s;
 }
 
 @keyframes hero-rise {
@@ -509,22 +520,6 @@ html.is-paused *::after {
    reduced-motion users.
    --------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    opacity: 0;
-    background: radial-gradient(
-      circle 14rem at var(--pointer-x, 50%) var(--pointer-y, 50%),
-      rgba(255, 255, 255, 0.16),
-      transparent 68%
-    );
-    mix-blend-mode: screen;
-    transition: opacity 0.8s var(--ease-out);
-  }
-
   body:has(.page.is-current) .hero::after {
     content: "";
     position: absolute;
@@ -537,10 +532,6 @@ html.is-paused *::after {
     animation: ink-orbit-in 1.6s var(--ease-ink) 0.7s forwards;
   }
 
-  body:has(.page.is-current)::before {
-    opacity: 1;
-  }
-
   .card {
     position: relative;
     isolation: isolate;
@@ -548,25 +539,10 @@ html.is-paused *::after {
     transition: transform 0.55s var(--ease-out), box-shadow 0.55s var(--ease-out);
   }
 
-  .card::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    border-radius: inherit;
-    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.24), transparent 34%);
-    opacity: 0;
-    transition: opacity 0.45s var(--ease-out);
-  }
-
   .card:hover,
   .card:focus-within {
-    box-shadow: var(--shadow-lift), 0 0 3rem rgba(255,255,255,.12);
+    box-shadow: var(--shadow-lift);
   }
-
-  .card:hover::after,
-  .card:focus-within::after { opacity: 1; }
 
   @keyframes ink-orbit-in {
     to { opacity: .7; transform: scale(1) rotate(0); }
@@ -574,7 +550,6 @@ html.is-paused *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body::before { display: none; }
 }
 
 
@@ -606,7 +581,7 @@ html.is-paused *::after {
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
-  transition: color 0.3s var(--ease-out), opacity 0.9s var(--ease-out);
+  transition: color 0.3s var(--ease-out), opacity 0.9s var(--ease-out), translate .9s var(--ease-out);
 }
 
 .about-toggle:hover {
@@ -706,6 +681,29 @@ html.is-paused *::after {
   transition-delay: 0.55s;
 }
 
+.about-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  margin-top: var(--space-4);
+  padding: 0 0.15rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: 500 0.95rem var(--font-body);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.about-back svg {
+  width: 1.75rem;
+  height: 0.625rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.about-back:hover { color: var(--color-seal); }
+
 /* The trigger dissolves once it has done its job. */
 .hero.is-about .about-toggle {
   opacity: 0;
@@ -713,14 +711,16 @@ html.is-paused *::after {
 }
 
 
-/* The title rises well above the sun. The lift is measured in
-   js/script.js and clamped so it always stays on screen. */
+/* The title and the background scene share one timing curve, so
+   they rise in exact lockstep. The lift is measured in js/script.js
+   and clamped so it always stays on screen. */
 .hero.is-about .hero__name {
-  transform: translateY(calc(-1 * var(--about-lift, 18svh)));
-  transition-duration: 0.6s, 0.6s, 0.6s, 1.6s;
-  transition-timing-function:
-    var(--ease-out), var(--ease-out), var(--ease-out),
-    cubic-bezier(0.65, 0, 0.35, 1);
+  transform: translateY(calc(-1 * var(--about-lift, 0px)));
+  transition:
+    transform var(--about-rise-duration) var(--about-rise-ease),
+    translate .6s var(--ease-out),
+    scale .9s var(--ease-out),
+    color .6s;
 }
 
 /* While the title rises, the whole background scene rises with
@@ -736,12 +736,22 @@ html.is-paused *::after {
 html[data-page="home"]:has(.hero.is-about) body > .ink-scape {
   translate: 0 calc(-1 * var(--about-scene-shift, 0px));
   scale: var(--about-scene-scale, 1.14);
-  /* Opening About: keep the title-matched 1.6s ease-in-out (the
-     faster closing time lives on the base rule above). */
-  transition-duration: 1.6s, 1.6s;
-  transition-timing-function:
-    cubic-bezier(0.65, 0, 0.35, 1),
-    cubic-bezier(0.65, 0, 0.35, 1);
+  /* Same duration and curve as the title above. */
+  transition:
+    translate var(--about-rise-duration) var(--about-rise-ease),
+    scale var(--about-rise-duration) var(--about-rise-ease),
+    transform .7s var(--ease-out),
+    opacity .7s var(--ease-out);
+}
+
+/* Applied just before the About state opens, so the scene's
+   transition is created with the shared rise timing at the same
+   instant as the title's - even though the scene variables are
+   written before the .is-about class activates them. */
+html.is-about-rise body > .ink-scape {
+  transition:
+    translate var(--about-rise-duration) var(--about-rise-ease),
+    scale var(--about-rise-duration) var(--about-rise-ease);
 }
 
 /* During a section switch the scene must move with the page, not
@@ -757,96 +767,6 @@ html.is-switching[data-page="home"]:has(.hero.is-about) body > .ink-scape {
   transition:
     translate 1.15s cubic-bezier(0.33, 0, 0.18, 1),
     scale 1.15s cubic-bezier(0.33, 0, 0.18, 1);
-}
-
-/* The spotlight preview and live scene start returning to normal
-   together. Keep this selector after the regular .is-switching
-   rule so the transition starts at preview-open, not page handoff. */
-html.is-spotlight-zoom body > .ink-scape,
-html.is-spotlight-zoom[data-page="home"]:has(.hero.is-about) body > .ink-scape {
-  translate: 0 0;
-  scale: 1;
-  transition:
-    translate var(--spotlight-scene-duration, 1.15s) cubic-bezier(0.33, 0, 0.18, 1),
-    scale var(--spotlight-scene-duration, 1.15s) cubic-bezier(0.33, 0, 0.18, 1);
-}
-
-/* A soft rainbow edge glow washes over the screen while the reveal
-   plays, then fades out on its own. Each edge carries a different
-   pastel colour, fading to transparent before the centre, so the
-   frame reads as a rainbow outline without tinting the text. The
-   element lives outside the pages, so it always hugs the real
-   viewport. */
-.about-glow {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    linear-gradient(180deg, rgba(252, 165, 165, 0.33), transparent 8.5rem),
-    linear-gradient(90deg, rgba(253, 186, 116, 0.265), transparent 8.5rem),
-    linear-gradient(270deg, rgba(147, 197, 253, 0.265), transparent 8.5rem),
-    linear-gradient(0deg, rgba(196, 181, 253, 0.29), transparent 8.5rem);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(253, 186, 116, 0.19),
-    inset 0 0 2.5rem rgba(134, 239, 172, 0.12),
-    inset 0 0 7rem rgba(196, 181, 253, 0.16);
-}
-
-html.is-about-glow .about-glow {
-  /* Timed to land with the rest of the reveal: the title and
-     scene settle at 1.6s and the Bio panel finishes rising at
-     ~2.05s, so the glow is gone by ~2.1s instead of lingering. */
-  animation: about-glow 2.1s ease-in-out both;
-}
-
-/* One soft bell: it eases in over the first third, holds briefly
-   at its peak, then eases back out - never abrupt. */
-@keyframes about-glow {
-  0% {
-    opacity: 0;
-    filter: hue-rotate(0deg) saturate(1.02);
-  }
-  25% {
-    opacity: 0.62;
-    filter: hue-rotate(8deg) saturate(1.08);
-  }
-  42% {
-    opacity: 1;
-    filter: hue-rotate(15deg) saturate(1.12);
-  }
-  65% {
-    opacity: 0.68;
-    filter: hue-rotate(21deg) saturate(1.09);
-  }
-  100% {
-    opacity: 0;
-    filter: hue-rotate(28deg) saturate(1.02);
-  }
-}
-
-/* Reduced motion: no swirl or rise - the ball simply fades and
-   the panel is there at once. */
-@media (prefers-reduced-motion: reduce) {
-  .hero.is-about .hero__name {
-    transition: none;
-  }
-
-  /* The background stays put too. */
-  html[data-page="home"]:has(.hero.is-about) body > .ink-scape {
-    translate: none;
-    scale: none;
-    transition: none;
-  }
-
-  .about-panel {
-    transition: none;
-  }
-
-  html.is-about-glow .about-glow {
-    animation: none;
-  }
 }
 
 /* ---------------------------------------------------------
@@ -874,18 +794,6 @@ html.is-about-glow .about-glow {
   overflow: hidden;
   padding: clamp(1.25rem, 4vw, 2rem);
   border-radius: var(--radius-lg);
-  background-image: radial-gradient(
-    14rem circle at var(--mx, 50%) var(--my, 50%),
-    rgba(255, 255, 255, var(--glow, 0)),
-    transparent 65%
-  );
-}
-
-/* Specular light follows the pointer across the glass. */
-@media (hover: hover) and (pointer: fine) {
-  .card:hover {
-    --glow: 0.5;
-  }
 }
 
 .card h3 {
@@ -960,6 +868,7 @@ html.is-about-glow .about-glow {
 .bio__text p:last-child {
   margin-bottom: 0;
 }
+.bio__text p:first-child { margin-top: 0; }
 
 /* ---------------------------------------------------------
    Experience - robotics photo + USACO
@@ -1763,27 +1672,12 @@ html.is-scrolled .scroll-hint {
   background: transparent;
 }
 
-/* The spotlight background follows the same return-to-normal
-   movement as the live scene: it holds the captured starting pose
-   until the real page handoff, then reaches scale 1 / y 0 at the
-   same instant so removing the preview cannot override the final
-   scene position. */
-.page-thumb--spotlight > .ink-scape {
-  animation: preview-scene-return
-    var(--spotlight-scene-duration, 1.15s)
-    cubic-bezier(0.33, 0, 0.18, 1)
-    both;
-}
-
-@keyframes preview-scene-return {
-  from {
-    translate: 0 var(--preview-scene-start-y, 0px);
-    scale: var(--preview-scene-start-scale, 1);
-  }
-  to {
-    translate: 0 0;
-    scale: 1;
-  }
+/* The live scene is placed at its destination only after the zoom.
+   The visible zoom frame itself remains a frozen copy. */
+html.is-spotlight-zoom body > .ink-scape {
+  translate: 0 0;
+  scale: 1;
+  transition: none !important;
 }
 
 /* No full-screen scan wash: keep this handoff clean and let the
@@ -1793,19 +1687,22 @@ html.is-scrolled .scroll-hint {
 }
 
 
-/* The page inside settles as the frame expands. */
-.preview-zoom .page-thumb {
-  transform-origin: center;
-  animation: thumb-settle 1s var(--ease-out) both;
+/* Only the outer frame moves during the zoom. */
+.preview-zoom {
+  background: var(--color-warm-white);
 }
 
-@keyframes thumb-settle {
-  from {
-    transform: scale(1.05);
-  }
-  to {
-    transform: scale(1);
-  }
+.preview-zoom .page-thumb {
+  background: var(--color-warm-white);
+  transform: none !important;
+}
+
+.preview-zoom .page-thumb,
+.preview-zoom .page-thumb *,
+.preview-zoom .page-thumb *::before,
+.preview-zoom .page-thumb *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* Bloom while the preview opens: the colour gathers around the
@@ -2709,7 +2606,7 @@ html.is-gated .page {
     right: var(--space-1);
     gap: var(--space-1);
     padding: var(--space-1);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
   }
 
   .side-nav__link {
@@ -2783,27 +2680,823 @@ html.is-gated .page {
   /* Hover or keyboard focus expands the rail into a glass panel
      (desktop only; on phones it stays compact). */
   .side-nav:hover,
-  .side-nav:focus-within {
+  .side-nav:has(.side-nav__link:focus-visible) {
     padding: var(--space-4);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
+    transition-duration: .5s;
     box-shadow:
       var(--shadow-lift),
       inset 0 1px 0 var(--glass-highlight);
   }
 
   .side-nav:hover .side-nav__label,
-  .side-nav:focus-within .side-nav__label {
+  .side-nav:has(.side-nav__link:focus-visible) .side-nav__label {
     font-size: 0.95rem;
     color: var(--color-ink);
+    transition-duration: .45s;
   }
 
   .side-nav:hover .side-nav__bar,
-  .side-nav:focus-within .side-nav__bar {
+  .side-nav:has(.side-nav__link:focus-visible) .side-nav__bar {
     width: 1.8rem;
+    transition-duration: .45s;
   }
 
   .side-nav:hover .side-nav__link.is-active .side-nav__bar,
-  .side-nav:focus-within .side-nav__link.is-active .side-nav__bar {
+  .side-nav:has(.side-nav__link:focus-visible) .side-nav__link.is-active .side-nav__bar {
     width: 2.6rem;
+  }
+}
+
+/* A soft rainbow edge glow washes over the screen while the reveal
+   plays, then fades out on its own. Each edge carries a different
+   pastel colour, fading to transparent before the centre, so the
+   frame reads as a rainbow outline without tinting the text. The
+   element lives outside the pages, so it always hugs the real
+   viewport. */
+.about-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(180deg, rgba(252, 165, 165, 0.41), transparent 9rem),
+    linear-gradient(90deg, rgba(253, 186, 116, 0.33), transparent 9rem),
+    linear-gradient(270deg, rgba(147, 197, 253, 0.33), transparent 9rem),
+    linear-gradient(0deg, rgba(196, 181, 253, 0.36), transparent 9rem);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(253, 186, 116, 0.25),
+    inset 0 0 2.5rem rgba(134, 239, 172, 0.16),
+    inset 0 0 7rem rgba(196, 181, 253, 0.20);
+}
+
+html.is-about-glow .about-glow {
+  /* Timed to land with the rest of the reveal: the title and
+     scene settle at 1.6s and the Bio panel finishes rising at
+     ~2.05s, so the glow is gone by ~2.1s instead of lingering. */
+  animation: about-glow 2.1s ease-in-out both;
+}
+
+/* Only the transparent tennis artwork rises into view. */
+.tennis-bio-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  visibility: hidden;
+  clip-path: inset(100% 0 0 0);
+  background: transparent;
+  transition: clip-path var(--about-rise-duration) var(--about-rise-ease), visibility 0s var(--about-rise-duration);
+}
+.tennis-bio-scene__art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: translateY(24px) scale(1.025);
+  transition: transform var(--about-rise-duration) var(--about-rise-ease);
+}
+.tennis-bio-scene__mobile { display: none; }
+@media (max-aspect-ratio: 9/10) {
+  .tennis-bio-scene__ball, .tennis-bio-scene__racket { display: none; }
+  .tennis-bio-scene__mobile { display: inline; }
+}
+html.is-tennis-mode[data-page="home"]:has(.hero.is-about) body > .tennis-bio-scene {
+  visibility: visible;
+  clip-path: inset(0);
+  transition: clip-path var(--about-rise-duration) var(--about-rise-ease), visibility 0s;
+}
+html.is-tennis-mode[data-page="home"]:has(.hero.is-about) .tennis-bio-scene__art {
+  transform: translateY(0) scale(1);
+}
+html.is-tennis-mode[data-page="home"]:has(.hero.is-about) body > .tennis-back {
+  translate: 0 -100%;
+}
+/* Classic Mode lifts its ink landscape during About. Keep that full-screen
+   layer stationary in Tennis Mode, including while switching sections. */
+html.is-tennis-mode[data-page="home"]:has(.hero.is-about) body > .ink-scape {
+  translate: none;
+  scale: none;
+}
+.is-tennis-mode .hero.is-about .about-panel { transition-delay: .8s; }
+@media (prefers-reduced-motion: reduce) {
+  .tennis-bio-scene, .tennis-bio-scene__art, .tennis-back { transition: none !important; }
+}
+
+/* One soft bell: it eases in over the first third, holds briefly
+   at its peak, then eases back out - never abrupt. */
+@keyframes about-glow {
+  0% {
+    opacity: 0;
+    filter: hue-rotate(0deg) saturate(1.02);
+  }
+  25% {
+    opacity: 0.62;
+    filter: hue-rotate(8deg) saturate(1.08);
+  }
+  42% {
+    opacity: 1;
+    filter: hue-rotate(15deg) saturate(1.12);
+  }
+  65% {
+    opacity: 0.68;
+    filter: hue-rotate(21deg) saturate(1.09);
+  }
+  100% {
+    opacity: 0;
+    filter: hue-rotate(28deg) saturate(1.02);
+  }
+}
+
+/* Reduced motion: no swirl or rise - the ball simply fades and
+   the panel is there at once. */
+@media (prefers-reduced-motion: reduce) {
+  .hero.is-about .hero__name {
+    transition: none;
+  }
+
+  /* The background stays put too. */
+  html[data-page="home"]:has(.hero.is-about) body > .ink-scape {
+    translate: none;
+    scale: none;
+    transition: none;
+  }
+
+  .about-panel {
+    transition: none;
+  }
+
+  html.is-about-glow .about-glow {
+    animation: none;
+  }
+}
+
+/* =========================================================
+   Tennis Mode
+   A hidden, interactive surprise on the homepage. All styles
+   are scoped under root classes so the normal site is
+   unaffected until the visitor activates it.
+   ========================================================= */
+
+:root {
+  --tennis-green: #23803a;
+  --tennis-move: 0 0;
+  --court-pale: 0.26;
+}
+
+/* ---------------------------------------------------------
+   Tennis trigger - outlined ball in Classic Mode
+   --------------------------------------------------------- */
+.tennis-trigger-space {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(clamp(1.5rem, 2.3vw, 2.5rem), env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  z-index: 25;
+  pointer-events: none;
+}
+.tennis-trigger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tennis-green);
+  cursor: pointer;
+  padding: 0;
+  pointer-events: auto;
+}
+.tennis-trigger svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  opacity: .74;
+  transition: opacity .25s, transform .4s var(--ease-out);
+}
+.tennis-trigger span {
+  position: absolute;
+  right: calc(100% + 15px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: max-content;
+  color: var(--color-ink);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  font: 600 .72rem var(--font-body);
+  letter-spacing: -.01em;
+  text-shadow: 0 1px 3px #faf8f3, 0 0 4px #faf8f3;
+  transition: opacity .25s, visibility .25s;
+}
+.tennis-trigger:hover svg,
+.tennis-trigger:focus-visible svg,
+.tennis-trigger.is-loading svg {
+  opacity: 1;
+  transform: rotate(12deg);
+}
+.tennis-trigger:hover span,
+.tennis-trigger:focus-visible span,
+.tennis-trigger.is-loading span {
+  opacity: .9;
+  visibility: visible;
+}
+@media (max-width: 47.99rem) {
+  .tennis-trigger span {
+    right: 0;
+    top: calc(100% + 4px);
+    transform: none;
+  }
+}
+.is-tennis-mode .tennis-trigger { opacity: 0; scale: .5; pointer-events: none; visibility: hidden; }
+.tennis-back, .tennis-front {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+.tennis-back {
+  z-index: 0;
+  transition: opacity .35s, translate var(--about-rise-duration) var(--about-rise-ease);
+  /* Soften the viewport edges and leave a white strip above the footer. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 2%, #000 98%, transparent),
+    linear-gradient(to bottom, transparent, #000 2%, #000 calc(100% - var(--status-height) - 6rem), transparent calc(100% - var(--status-height) - 4rem));
+  mask-image:
+    linear-gradient(to right, transparent, #000 2%, #000 98%, transparent),
+    linear-gradient(to bottom, transparent, #000 2%, #000 calc(100% - var(--status-height) - 6rem), transparent calc(100% - var(--status-height) - 4rem));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+/* Away from Home, let the pencil shading reach beneath the contact bar.
+   Fade it under the bar so the court blends into the footer. */
+html.is-tennis-mode:not([data-page="home"]) .tennis-back {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 2%, #000 98%, transparent),
+    linear-gradient(to bottom, transparent, #000 2%, #000 calc(100% - var(--status-height) - 1rem), transparent 100%);
+  mask-image:
+    linear-gradient(to right, transparent, #000 2%, #000 98%, transparent),
+    linear-gradient(to bottom, transparent, #000 2%, #000 calc(100% - var(--status-height) - 1rem), transparent 100%);
+}
+.tennis-front { z-index: 40; }
+.is-tennis-ball .tennis-front { opacity: 1; }
+.is-tennis-scene-out .tennis-back { opacity: 1; }
+.is-tennis-mode:not([data-page="home"]) .tennis-back { opacity: var(--court-pale); }
+/* Keep the About animation's translate/scale independent of the
+   Tennis Mode exit. Fade early so the scene never travels a full screen. */
+.is-tennis-scene-out body > .ink-scape {
+  transform: none;
+  opacity: 0;
+}
+.is-tennis-scene-out body > .petals,
+.is-tennis-scene-out body > .koi-pond { opacity: 0; transition: opacity .7s; }
+.is-tennis-mode {
+  --color-seal: #2467ad;
+  --seal-rgb: 36, 103, 173;
+  --glass-fill: rgba(255,255,255,.76);
+  --glass-border: rgba(255,255,255,.95);
+}
+.is-tennis-mode .side-nav__link.is-active .side-nav__bar { box-shadow: 0 0 12px rgba(36,103,173,.35); }
+.is-tennis-title[data-page="home"] .hero:not(.is-about) .hero__name {
+  translate: var(--tennis-title-x,0px) var(--tennis-title-y,0px);
+  scale: var(--tennis-title-scale,1);
+  letter-spacing: -.035em;
+  color: #10151a;
+  transition:
+    transform .7s var(--ease-out),
+    translate .6s var(--ease-out),
+    scale .9s var(--ease-out),
+    letter-spacing .9s var(--ease-out),
+    color .6s;
+}
+.is-tennis-mode .card, .is-tennis-mode .glass {
+  border-color: rgba(255,255,255,.95);
+  border-radius: .5rem;
+  background-color: rgba(255,255,255,.76);
+}
+.is-tennis-mode .photo-slot {
+  border: 2px solid #2467ad;
+  outline: 2px solid #4c9163;
+  outline-offset: 2px;
+  border-radius: .2rem;
+  box-shadow: inset 0 0 0 2px #fff, 0 3px 8px #26373a33;
+  background: linear-gradient(90deg,transparent 49%,#ffffff88 49%,#ffffff88 51%,transparent 51%), #c8dcef;
+}
+.tennis-score {
+  position: fixed;
+  top: 0;
+  left: var(--tennis-court-x, calc((100% - var(--rail-space))/2));
+  width: 238px;
+  height: 130px;
+  transform: translate(-50%, -150%) rotate(var(--score-angle,0deg));
+  transform-origin: top center;
+  z-index: 4;
+  pointer-events: none;
+  visibility: hidden;
+}
+.is-tennis-score[data-page="home"] .tennis-score {
+  visibility: visible;
+  transform: translate(-50%,var(--score-y,0px)) rotate(var(--score-angle,0deg));
+}
+.tennis-score__strings {
+  position: absolute;
+  top: -100px;
+  height: 145px;
+  left: 14%;
+  right: 14%;
+  display: flex;
+  justify-content: space-between;
+}
+.tennis-score__strings i { width: 1px; background: #374147; }
+.tennis-score__face {
+  position: absolute;
+  top: 42px;
+  width: 100%;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 8px;
+  border: 2px solid #4b5053;
+  box-shadow: 0 5px 0 #191d20, 0 9px 14px #18232d35, inset 0 0 0 2px #292e31, inset 0 0 0 3px #e4e7e1;
+  background: linear-gradient(#41474a,#23282b);
+  color: white;
+  font: 600 2.65rem var(--font-mono);
+  line-height: 1;
+}
+.tennis-score__face b { color: #d4ec4d; font-weight: 500; }
+.tennis-nav-ball {
+  position: absolute;
+  left: 32%;
+  top: -14.5px;
+  margin-left: -6.5px;
+  width: 13px;
+  height: 13px;
+  z-index: 25;
+  transform-origin: center bottom;
+  pointer-events: none;
+  opacity: .88;
+}
+.tennis-nav-ball__surface {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%,#edf99a,#b4d335 53%,#78951b 85%);
+  box-shadow: 0 1px 3px #25331e33;
+  overflow: hidden;
+}
+.tennis-nav-ball__seams {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  transition: rotate .45s var(--ease-out);
+}
+.tennis-nav-ball__seams::before, .tennis-nav-ball__seams::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  width: 9px;
+  height: 18px;
+  border: 1.5px solid #f7f4dc;
+  border-radius: 50%;
+}
+.tennis-nav-ball__seams::before { left: -5px; }
+.tennis-nav-ball__seams::after { right: -5px; }
+.tennis-nav-ball.is-moving,
+.tennis-nav-ball.is-moving .tennis-nav-ball__seams { will-change: transform; }
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+  .side-nav:hover .tennis-nav-ball__seams,
+  .side-nav:has(.side-nav__link:focus-visible) .tennis-nav-ball__seams {
+    rotate: -40deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tennis-nav-ball__seams { transition: none; }
+}
+.is-tennis-mode.pages-ready .page.is-entering { animation: tennis-page-in .6s cubic-bezier(.42,0,.58,1) both; }
+.is-tennis-mode.pages-ready .page.is-leaving { animation: tennis-page-out .6s cubic-bezier(.42,0,.58,1) both; }
+@keyframes tennis-page-in {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes tennis-page-out {
+  to { opacity: 0; transform: translateX(-8px); }
+}
+@media (max-width: 47.99rem) {
+  .tennis-score { width: 150px; height: 90px; }
+  .tennis-score__face { top: 25px; height: 49px; font-size: 1.7rem; }
+  .tennis-score__strings { height: 28px; top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tennis-trigger, .tennis-trigger *, .is-tennis-title .hero__name, body > .ink-scape,
+  .is-tennis-mode.pages-ready .page.is-entering, .is-tennis-mode.pages-ready .page.is-leaving {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+body > .ink-scape .ink-scape__sun {
+  transition: opacity .45s var(--ease-out);
+}
+.is-tennis-scene-out body > .ink-scape .ink-scape__sun {
+  opacity: 0;
+}
+
+
+/* Hide court-only controls while reading the expanded Bio. */
+html[data-page="home"]:has(.hero.is-about) body > .side-nav .tennis-nav-ball,
+html[data-page="home"]:has(.hero.is-about) body > .tennis-front {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__name,
+  .hero.is-about .hero__name,
+  .is-tennis-title[data-page="home"] .hero:not(.is-about) .hero__name,
+  body > .ink-scape,
+  .is-tennis-scene-out body > .ink-scape {
+    transition: none !important;
+  }
+}
+
+
+/* Let the court shading show through the navigation glass. */
+.is-tennis-mode .side-nav.glass {
+  background: rgba(250, 248, 243, .42);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  backdrop-filter: blur(12px) saturate(115%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .is-tennis-mode .side-nav.glass {
+    background: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+
+/* Tennis Mode entrance. All values come from the shared animation clock. */
+.is-tennis-entering {
+  --color-seal: var(--tennis-accent-color, #2467ad);
+}
+.is-tennis-entering .tennis-back {
+  opacity: var(--tennis-scene-opacity, 0);
+  transition: none;
+}
+html.is-tennis-entering body > .ink-scape,
+html.is-tennis-entering[data-page="home"]:has(.hero.is-about) body > .ink-scape {
+  opacity: var(--tennis-old-scene-opacity, 1);
+  transition: none;
+}
+html.is-tennis-entering body > .ink-scape .ink-scape__sun {
+  opacity: var(--tennis-sun-opacity, 1);
+  transition: none;
+}
+.is-tennis-entering body > .petals,
+.is-tennis-entering body > .koi-pond {
+  opacity: var(--tennis-old-scene-opacity, 1);
+  transition: none;
+}
+.is-tennis-entering[data-page="home"] .hero:not(.is-about) .hero__name {
+  translate:
+    calc(var(--tennis-title-x, 0px) * var(--tennis-title-progress, 0))
+    calc(var(--tennis-title-y, 0px) * var(--tennis-title-progress, 0));
+  scale: calc(1 + (var(--tennis-title-scale, 1) - 1) * var(--tennis-title-progress, 0));
+  letter-spacing: calc(-.02em - .015em * var(--tennis-title-progress, 0));
+  color: var(--tennis-title-color, var(--color-ink));
+  transition: none;
+}
+.is-tennis-entering .tennis-trigger {
+  visibility: visible;
+  opacity: var(--tennis-trigger-opacity, 0);
+  scale: 1;
+  pointer-events: none;
+}
+.is-tennis-entering .tennis-nav-ball {
+  opacity: calc(.88 * var(--tennis-nav-progress, 0));
+}
+.is-tennis-entering .side-nav__bar {
+  transition: none;
+}
+
+
+/* Page changes share the court camera's 600 ms travel time.
+   The court opacity is animated alongside the camera in tennis-mode.js. */
+.is-tennis-mode .tennis-back {
+  transition: opacity .6s cubic-bezier(.42,0,.58,1), translate var(--about-rise-duration) var(--about-rise-ease);
+}
+.is-tennis-mode .tennis-score {
+  visibility: hidden;
+  transition: transform .6s cubic-bezier(.42,0,.58,1), opacity .5s, visibility 0s .6s;
+}
+.is-tennis-score[data-page="home"] .tennis-score {
+  visibility: visible;
+  transition: transform .6s cubic-bezier(.42,0,.58,1), opacity .5s, visibility 0s;
+}
+html[data-page="home"]:has(.hero.is-about) .tennis-score { opacity: 0; }
+.is-tennis-entering .tennis-score,
+.is-tennis-entering .tennis-back {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-tennis-mode .tennis-score,
+  .is-tennis-mode .tennis-back {
+    transition: none !important;
+  }
+}
+
+/* Classic Mode control */
+.classic-trigger {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(clamp(1.5rem, 2.3vw, 2.5rem), env(safe-area-inset-right));
+  z-index: 26;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: visible;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .3s, visibility .3s;
+}
+.is-tennis-mode .classic-trigger {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.classic-trigger:focus-visible {
+  outline: 2px solid #c8453a;
+  outline-offset: 4px;
+}
+.classic-trigger__art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 70px;
+  height: 70px;
+  overflow: visible;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: scale .3s var(--ease-out);
+}
+.classic-trigger__decor {
+  position: absolute;
+  top: calc(50% + 11px);
+  right: -5px;
+  width: 112px;
+  height: 62px;
+  overflow: visible;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity .3s var(--ease-out);
+}
+.classic-trigger__decor-flow { transform-box: fill-box; transform-origin: right center; }
+.classic-trigger__decor-flow path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.classic-trigger__petal { transform-box: fill-box; transform-origin: center; }
+.is-tennis-mode .classic-trigger__decor-flow {
+  animation: classic-flow 2.6s ease-in-out infinite alternate;
+}
+.is-tennis-mode .classic-trigger__decor-flow path {
+  animation: classic-draw 1s .15s var(--ease-out) both;
+}
+.is-tennis-mode .classic-trigger__petal {
+  animation: classic-petal-drift 2.8s var(--petal-delay, 0s) ease-in-out infinite alternate;
+}
+.classic-trigger:hover .classic-trigger__decor,
+.classic-trigger:focus-visible .classic-trigger__decor { opacity: .25; }
+.classic-trigger:hover .classic-trigger__art,
+.classic-trigger:focus-visible .classic-trigger__art { scale: 1.07; }
+.classic-trigger__label {
+  position: absolute;
+  right: calc(100% + 15px);
+  top: 50%;
+  width: max-content;
+  transform: translateY(-50%);
+  z-index: 1;
+  font: 600 .72rem var(--font-body);
+  letter-spacing: -.01em;
+  color: var(--color-ink);
+  text-shadow: 0 1px 3px #faf8f3, 0 0 4px #faf8f3;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .25s, visibility .25s;
+}
+.classic-trigger:hover .classic-trigger__label,
+.classic-trigger:focus-visible .classic-trigger__label { opacity: .9; visibility: visible; }
+@media (max-width: 47.99rem) {
+  .classic-trigger__label { right: 0; top: calc(100% + 4px); transform: none; }
+}
+.is-tennis-mode .classic-trigger__art {
+  animation: classic-art-in .7s var(--ease-out) both;
+}
+.classic-trigger__ring,
+.classic-trigger__brush,
+.classic-trigger__waves {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.is-tennis-mode .classic-trigger__ring { animation: classic-draw .8s .08s var(--ease-out) both; }
+.is-tennis-mode .classic-trigger__brush {
+  animation: classic-draw .55s .3s var(--ease-out) both, classic-ink-shimmer 2.4s 1s ease-in-out infinite alternate;
+}
+.is-tennis-mode .classic-trigger__waves { animation: classic-draw .8s .22s var(--ease-out) both; }
+.is-tennis-mode .classic-trigger__water { animation: classic-water 2.7s ease-in-out infinite alternate; }
+.classic-trigger__grain { opacity: .2; }
+.is-tennis-mode .classic-trigger__grain { animation: classic-grain 3s ease-in-out infinite alternate; }
+.classic-trigger__sun { transform-box: fill-box; transform-origin: center; }
+.is-tennis-mode .classic-trigger__sun {
+  animation: classic-sun-in .6s .25s var(--ease-out) both, classic-sun-breathe 2.8s .9s ease-in-out infinite alternate;
+}
+.classic-trigger__animal, .classic-trigger__eyes, .classic-trigger__ears, .classic-trigger__paws {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.classic-trigger__animal { transform: translate(var(--hide-x), var(--hide-y)); }
+.classic-trigger__animal--rabbit {
+  --hide-x: 30px; --hide-y: 5px;
+  --peek-x: 0px; --peek-y: 0px; --tilt: -5deg;
+}
+.classic-trigger__animal--panda {
+  --hide-x: -31px; --hide-y: 8px;
+  --peek-x: 0px; --peek-y: 0px; --tilt: 5deg;
+}
+.classic-trigger__grip { opacity: 0; }
+.is-tennis-mode .classic-trigger__animal.is-peeking {
+  animation: classic-peek 4.2s ease-in-out both;
+}
+.is-tennis-mode .classic-trigger__grip.is-peeking { animation-name: classic-peek, classic-grip-show; }
+.is-tennis-mode .classic-trigger__eyes { animation: classic-blink 3.1s ease-in-out infinite; }
+.is-tennis-mode .classic-trigger__animal--panda .classic-trigger__eyes { animation-delay: 1.3s; }
+.is-tennis-mode .classic-trigger__ears { animation: classic-ear-twitch 2.6s ease-in-out infinite; }
+.is-tennis-mode .classic-trigger__paws { animation: classic-paw-wiggle 1.8s ease-in-out infinite; }
+.is-tennis-mode .classic-trigger__animal--panda :is(.classic-trigger__ears, .classic-trigger__paws) {
+  animation-delay: 1.1s;
+}
+@keyframes classic-art-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.72) rotate(-18deg); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
+}
+@keyframes classic-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes classic-sun-in {
+  from { transform: scale(.55); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes classic-peek {
+  0%, 4%, 96%, 100% { transform: translate(var(--hide-x), var(--hide-y)) rotate(0); }
+  16%, 65% { transform: translate(var(--peek-x), var(--peek-y)) rotate(0); }
+  35%, 51% { transform: translate(var(--peek-x), calc(var(--peek-y) - 1px)) rotate(var(--tilt)); }
+  82% { transform: translate(0, 1px) rotate(0); }
+}
+@keyframes classic-blink {
+  0%, 86%, 94%, 100% { transform: scaleY(1); }
+  90% { transform: scaleY(.12); }
+}
+@keyframes classic-flow {
+  from { transform: translate(0, 0) rotate(-1deg); }
+  to { transform: translate(7px, -4px) rotate(3deg); }
+}
+@keyframes classic-petal-drift {
+  from { transform: translate(0, 0) rotate(-20deg); opacity: .5; }
+  to { transform: translate(5px, -4px) rotate(30deg); opacity: 1; }
+}
+@keyframes classic-water {
+  from { transform: translateX(-1px); }
+  to { transform: translateX(2px); }
+}
+@keyframes classic-grain {
+  from { transform: translate(0, 0); opacity: .16; }
+  to { transform: translate(1px, 1px); opacity: .25; }
+}
+@keyframes classic-sun-breathe {
+  from { transform: scale(.98); }
+  to { transform: scale(1.06); }
+}
+@keyframes classic-ink-shimmer {
+  from { opacity: .82; }
+  to { opacity: 1; }
+}
+@keyframes classic-grip-show {
+  0%, 8%, 92%, 100% { opacity: 0; }
+  16%, 70% { opacity: 1; }
+}
+@keyframes classic-ear-twitch {
+  0%, 65%, 100% { transform: rotate(0); }
+  74% { transform: rotate(-7deg); }
+  83% { transform: rotate(5deg); }
+  91% { transform: rotate(-2deg); }
+}
+@keyframes classic-paw-wiggle {
+  0%, 55%, 100% { transform: rotate(0); }
+  68% { transform: rotate(-5deg); }
+  82% { transform: rotate(5deg); }
+}
+.is-tennis-mode .about-toggle {
+  color: #18344b;
+  text-shadow: 0 1px 2px rgba(250, 248, 243, .7);
+}
+.is-tennis-mode .about-toggle:hover,
+.is-tennis-mode .about-toggle:focus-visible { color: #853c25; }
+.is-tennis-mode .about-toggle__text::after { background: #a64d30; }
+.is-tennis-mode .about-toggle:focus-visible { outline-color: #a64d30; }
+.is-tennis-title[data-page="home"] .hero .about-toggle {
+  translate: var(--tennis-about-dx, 0px) var(--tennis-about-dy, 0px);
+}
+.is-tennis-entering[data-page="home"] .hero .about-toggle {
+  translate:
+    calc(var(--tennis-about-dx, 0px) * var(--tennis-title-progress, 0))
+    calc(var(--tennis-about-dy, 0px) * var(--tennis-title-progress, 0));
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .classic-trigger, .classic-trigger svg, .classic-trigger svg * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .classic-trigger__animal--rabbit { transform: none; }
+  .classic-trigger__grip.classic-trigger__animal--rabbit { opacity: 1; }
+}
+
+/* The court and Bio share a single transition clock in both directions.
+   Animate the title with translate and scale in both poses so the browser
+   never has to combine a resetting court pose with a separate lift. */
+html.is-tennis-mode:not(.is-tennis-entering)[data-page="home"] .hero .hero__name {
+  transform: none;
+  transition:
+    translate var(--about-rise-duration) var(--about-rise-ease),
+    scale var(--about-rise-duration) var(--about-rise-ease),
+    letter-spacing var(--about-rise-duration) var(--about-rise-ease),
+    color var(--about-rise-duration) var(--about-rise-ease);
+}
+html.is-tennis-mode:not(.is-tennis-entering)[data-page="home"] .hero.is-about .hero__name {
+  translate: var(--tennis-bio-title-x, 0px) var(--tennis-bio-title-y, 0px);
+  scale: 1;
+  letter-spacing: -.02em;
+  color: var(--color-ink);
+}
+html.is-tennis-mode[data-page="home"] .hero .about-panel {
+  transition:
+    opacity var(--about-rise-duration) var(--about-rise-ease),
+    transform var(--about-rise-duration) var(--about-rise-ease),
+    visibility 0s var(--about-rise-duration);
+}
+html.is-tennis-mode[data-page="home"] .hero.is-about .about-panel {
+  transition:
+    opacity 1.2s .3s var(--about-rise-ease),
+    transform var(--about-rise-duration) var(--about-rise-ease),
+    visibility 0s .3s;
+}
+html.is-tennis-mode[data-page="home"] .tennis-score {
+  transition:
+    transform var(--about-rise-duration) var(--about-rise-ease),
+    opacity var(--about-rise-duration) var(--about-rise-ease),
+    visibility 0s;
+}
+html.is-tennis-mode:not(.is-tennis-entering)[data-page="home"] .hero .about-toggle {
+  transition:
+    color .3s var(--ease-out),
+    opacity var(--about-rise-duration) var(--about-rise-ease),
+    translate var(--about-rise-duration) var(--about-rise-ease);
+}
+html.is-tennis-mode[data-page="home"] body > .side-nav .tennis-nav-ball {
+  transition:
+    opacity var(--about-rise-duration) var(--about-rise-ease),
+    visibility 0s;
+}
+html.is-tennis-mode[data-page="home"]:has(.hero.is-about) body > .side-nav .tennis-nav-ball {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--about-rise-duration) var(--about-rise-ease),
+    visibility 0s var(--about-rise-duration);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.is-tennis-mode[data-page="home"] .hero .hero__name,
+  html.is-tennis-mode[data-page="home"] .hero .about-panel,
+  html.is-tennis-mode[data-page="home"] .hero .about-toggle,
+  html.is-tennis-mode[data-page="home"] .tennis-score,
+  html.is-tennis-mode[data-page="home"] body > .side-nav .tennis-nav-ball {
+    transition: none !important;
   }
 }

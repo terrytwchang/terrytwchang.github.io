@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#FAF8F3" />
   <meta name="description" content="A one-page About Me site for Terry Chang: a little ink, a little glass, a lot of whitespace." />
   <title>Terry Chang &middot; About Me</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon.png" />
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -140,6 +142,45 @@
 
   <!-- Warm edge glow while the About reveal plays (js/script.js). -->
   <span class="about-glow" aria-hidden="true"></span>
+  <div class="tennis-bio-scene" aria-hidden="true">
+    <svg class="tennis-bio-scene__art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <defs>
+        <pattern id="bio-racket-strings" width="13" height="13" patternUnits="userSpaceOnUse">
+          <path d="M0 0 H13 M0 0 V13" fill="none" stroke="#597d8e" stroke-width="1.3"/>
+        </pattern>
+        <clipPath id="bio-racket-head"><ellipse cx="0" cy="0" rx="111" ry="151"/></clipPath>
+        <radialGradient id="bio-ball-felt" cx="32%" cy="25%" r="80%">
+          <stop offset="0" stop-color="#e4e9ae"/>
+          <stop offset="1" stop-color="#a9bd78"/>
+        </radialGradient>
+      </defs>
+      <g class="tennis-bio-scene__ball" opacity=".42">
+        <g id="bio-ball-detail">
+        <circle cx="155" cy="733" r="139" fill="url(#bio-ball-felt)" stroke="#a3b477" stroke-width="3"/>
+        <path d="M34 665 C115 676 164 729 164 807 Q164 850 140 870 M172 597 C151 641 166 685 212 714 Q252 740 291 728" fill="none" stroke="#faf6dc" stroke-width="9"/>
+        <path d="M34 665 C115 676 164 729 164 807 Q164 850 140 870 M172 597 C151 641 166 685 212 714 Q252 740 291 728" fill="none" stroke="#c9d09a" stroke-width="2"/>
+        </g>
+      </g>
+      <g class="tennis-bio-scene__racket" transform="translate(1268 668) rotate(-27)" opacity=".36">
+        <g id="bio-racket-detail">
+        <ellipse rx="111" ry="151" fill="url(#bio-racket-strings)" clip-path="url(#bio-racket-head)"/>
+        <ellipse rx="119" ry="159" fill="none" stroke="#477b94" stroke-width="12"/>
+        <ellipse rx="113" ry="153" fill="none" stroke="#e8e9cf" stroke-width="3"/>
+        <path d="M-49 144 Q-29 194 -12 219 L-10 264 H10 L12 219 Q29 194 49 144 M-12 219 Q0 204 12 219" fill="none" stroke="#477b94" stroke-width="9" stroke-linejoin="round"/>
+        <path d="M-13 251 L-14 349 Q0 357 14 349 L13 251Z" fill="#668a96"/>
+        <path d="M-13 268 l26 -9 m-26 24 26 -9 m-26 24 26 -9 m-26 24 26 -9 m-26 24 26 -9 m-26 24 26 -9" stroke="#e5e8d3" stroke-width="3"/>
+        </g>
+      </g>
+      <g class="tennis-bio-scene__mobile">
+        <use href="#bio-ball-detail" transform="translate(375 230) scale(.75)" opacity=".42"/>
+        <use href="#bio-racket-detail" transform="translate(950 735) rotate(-23) scale(.65)" opacity=".36"/>
+      </g>
+      <g fill="none" stroke="#799c9d" stroke-width="2" opacity=".18">
+        <path d="M0 527 Q118 461 272 521 T440 535"/>
+        <path d="M0 544 Q123 480 270 539 T425 552"/>
+      </g>
+    </svg>
+  </div>
 
   <!-- =========================================================
        Side navigation: vertical rail on the far right.
@@ -227,6 +268,12 @@
               team.
             </p>
           </div>
+          <button class="about-back" type="button">
+            <svg viewBox="0 0 28 10" aria-hidden="true" focusable="false">
+              <path d="M28 5H2M6.5 1 2 5l4.5 4" />
+            </svg>
+            <span>Back</span>
+          </button>
         </div>
       </div>
     </section>
@@ -496,7 +543,93 @@
       </a>
     </div>
   </footer>
+  <div class="tennis-trigger-space">
+    <button class="tennis-trigger" type="button" aria-label="Switch to Tennis Mode">
+      <svg viewBox="0 0 56 56" aria-hidden="true" focusable="false"><circle cx="28" cy="28" r="24"/><path d="M9 13c13 6 13 24 0 30M47 13c-13 6-13 24 0 30"/></svg>
+      <span>Tennis Mode</span>
+    </button>
+  </div>
+  <button class="classic-trigger" type="button" aria-label="Switch to Classic Mode">
+    <svg class="classic-trigger__decor" viewBox="0 0 160 88" aria-hidden="true" focusable="false">
+      <g class="classic-trigger__decor-flow" fill="none" stroke-linecap="round">
+        <path pathLength="1" d="M119 59 Q100 77 78 69 T34 69 T5 63" stroke="#668c96" stroke-width="1.4"/>
+        <path pathLength="1" d="M113 65 Q95 82 75 75 T32 75" stroke="#668c96" stroke-width="1"/>
+        <path pathLength="1" d="M98 72 Q87 82 72 80" stroke="#668c96" stroke-width=".9"/>
+        <path pathLength="1" d="M18 42 Q27 34 36 40 Q43 44 49 37 M26 46 Q35 42 42 46" stroke="#ae8050" stroke-width="1.2"/>
+      </g>
+      <g fill="#ce807d">
+        <path class="classic-trigger__petal" d="M35 28 Q29 25 30 20 Q36 20 39 25Z"/>
+        <path class="classic-trigger__petal" style="--petal-delay: -1.4s" d="M59 57 Q53 54 55 50 Q61 50 63 55Z"/>
+        <path class="classic-trigger__petal" style="--petal-delay: -2.6s" d="M83 32 Q80 27 84 23 Q89 26 87 31Z"/>
+        <path class="classic-trigger__petal" style="--petal-delay: -3.2s" d="M13 55 Q9 52 10 48 Q15 48 18 52Z"/>
+      </g>
+    </svg>
+    <svg class="classic-trigger__art" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="classic-seal-clip"><circle cx="48" cy="48" r="23"/></clipPath>
+        <pattern id="classic-seal-grain" width="5" height="5" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1.5" r=".45" fill="#8e775d"/>
+          <circle cx="3.8" cy="3.7" r=".35" fill="#8e775d"/>
+        </pattern>
+      </defs>
+      <g class="classic-trigger__animal classic-trigger__animal--rabbit">
+        <g class="classic-trigger__ears" stroke="#806f60" stroke-width=".8" fill="#f4e5cc">
+          <ellipse cx="16" cy="36" rx="3.2" ry="9" transform="rotate(-12 16 36)"/>
+          <ellipse cx="25" cy="35" rx="3.2" ry="9.5" transform="rotate(10 25 35)"/>
+          <ellipse cx="16" cy="35" rx="1.3" ry="6" fill="#d99b96" stroke="none" transform="rotate(-12 16 35)"/>
+          <ellipse cx="25" cy="34" rx="1.3" ry="6.5" fill="#d99b96" stroke="none" transform="rotate(10 25 34)"/>
+        </g>
+        <ellipse cx="21" cy="49" rx="10" ry="9" fill="#f4e5cc" stroke="#806f60" stroke-width=".8"/>
+        <g class="classic-trigger__eyes" fill="#332c28"><circle cx="16" cy="48" r="1.3"/><circle cx="26" cy="48" r="1.3"/></g>
+        <g fill="#d99b96"><ellipse cx="14.5" cy="52" rx="2" ry="1"/><ellipse cx="27.5" cy="52" rx="2" ry="1"/><path d="M19.5 51 L22.5 51 L21 53Z"/></g>
+      </g>
+      <g class="classic-trigger__animal classic-trigger__animal--panda">
+        <g class="classic-trigger__ears" fill="#354047"><circle cx="71" cy="35" r="4.2"/><circle cx="87" cy="35" r="4.2"/></g>
+        <ellipse cx="79" cy="43" rx="11" ry="9.5" fill="#f5ead6" stroke="#626363" stroke-width=".8"/>
+        <g fill="#354047"><ellipse cx="74" cy="41" rx="3" ry="3.7" transform="rotate(25 74 41)"/><ellipse cx="84" cy="41" rx="3" ry="3.7" transform="rotate(-25 84 41)"/></g>
+        <g class="classic-trigger__eyes" fill="#fff4dd"><circle cx="74" cy="40.5" r="1"/><circle cx="84" cy="40.5" r="1"/></g>
+        <path d="M77 46 Q79 44.5 81 46 L79 48Z" fill="#354047"/>
+      </g>
+      <circle cx="48" cy="48" r="23" fill="#faf1db"/>
+      <g clip-path="url(#classic-seal-clip)">
+        <rect class="classic-trigger__grain" x="22" y="22" width="52" height="52" fill="url(#classic-seal-grain)"/>
+        <circle class="classic-trigger__sun" cx="55" cy="37" r="7" fill="#c8453a"/>
+        <g class="classic-trigger__water">
+          <g class="classic-trigger__waves" fill="none" stroke="#557c89" stroke-width="1.35" stroke-linecap="round">
+            <path pathLength="1" d="M20 60 Q29 53 38 58 T56 58 T76 57"/>
+            <path pathLength="1" d="M21 65 Q30 58 39 63 T57 63 T77 62"/>
+            <path pathLength="1" d="M24 70 Q32 64 41 68 T59 68 T77 67"/>
+          </g>
+        </g>
+        <path class="classic-trigger__brush" pathLength="1" d="M29 52 Q35 44 42 50 Q49 40 60 46" fill="none" stroke="#28353a" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+      <path class="classic-trigger__ring" pathLength="1" d="M72 47 C73 61 62 72 49 73 C35 74 24 63 23 49 C22 35 33 24 47 23 C59 23 68 30 72 41" fill="none" stroke="#28353a" stroke-width="2.3" stroke-linecap="round"/>
+      <g class="classic-trigger__animal classic-trigger__animal--rabbit classic-trigger__grip">
+        <g class="classic-trigger__paws" fill="#f4e5cc" stroke="#806f60" stroke-width=".8">
+          <ellipse cx="27" cy="47" rx="3.1" ry="2.3"/>
+          <ellipse cx="28" cy="56" rx="3.1" ry="2.3"/>
+          <path d="M26 46 l1 2 m-1 7 1 2" fill="none"/>
+        </g>
+      </g>
+      <g class="classic-trigger__animal classic-trigger__animal--panda classic-trigger__grip">
+        <g class="classic-trigger__paws" fill="#354047">
+          <ellipse cx="70" cy="44" rx="3.2" ry="2.4"/>
+          <ellipse cx="69" cy="53" rx="3.2" ry="2.4"/>
+        </g>
+      </g>
+    </svg>
+    <span class="classic-trigger__label">Classic mode</span>
+  </button>
 
+  <canvas class="tennis-back" aria-hidden="true"></canvas>
+  <canvas class="tennis-front" aria-hidden="true"></canvas>
+  <div class="tennis-score" aria-hidden="true">
+    <div class="tennis-score__strings"><i></i><i></i><i></i></div>
+    <div class="tennis-score__face"><span class="tennis-score__month"></span><b>/</b><span class="tennis-score__day"></span></div>
+  </div>
+  <div class="sr-only" role="status" aria-live="polite" id="tennis-status"></div>
   <script src="js/script.js" defer></script>
+  <script src="js/tennis-ball-motion.js" defer></script>
+  <script src="js/tennis-mode.js" defer></script>
 </body>
 </html>
