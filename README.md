@@ -11,13 +11,14 @@ Terry Chang's personal site - plain HTML, CSS and JavaScript
 
 ## Preview
 
-Open `index.html` in a browser, or run a local server:
+Run the zero-dependency development server:
 
-```sh
-python3 -m http.server 8000
+```bash
+python3 dev.py
 ```
 
-Then visit <http://localhost:8000>.
+Then visit <http://localhost:8000>. The page auto-reloads when project files
+change, and the terminal reports each detected change and browser reload.
 
 ## Pages
 

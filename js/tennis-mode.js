@@ -59,37 +59,38 @@
   }
   function layout(){
     if(!state.scene)return;
-    const w=innerWidth,h=innerHeight,rail=Math.max(48,w-document.querySelector('.side-nav').getBoundingClientRect().left+12);
+    const w=innerWidth,h=innerHeight;
+    const top=document.querySelector('.side-nav').getBoundingClientRect().bottom;
     const bottom=footer.getBoundingClientRect().height,mobile=w/h<.9;
-    // Give the whole composition more room, including beneath the glass rail.
-    const cx=mobile?(w-rail)/2:(w-rail*.35)/2;
-    // Fit the blue court to its usual size while the wider pencil wash extends out.
-    const cy=(h-bottom)/2+10,reach=window.TennisScene.layoutReach;
+    // Navigation now occupies the top edge. Fit the court in the space
+    // between it and the footer, centered across the viewport.
+    const cx=w/2,cy=(top+h-bottom)/2,reach=window.TennisScene.layoutReach;
     const long=23.77+2*reach,short=10.97+2*reach;
     const outerW=mobile?short:long,outerH=mobile?long:short;
     const blueW=mobile?10.97:23.77,blueH=mobile?23.77:10.97;
-    const previousFit=Math.min((w-rail-24)/outerW,(h-bottom-137)/outerH);
-    const navLeft=w-rail+12;
     const scale=Math.max(.1,Math.min(
-      previousFit*1.15,
       (cx-8)/(outerW/2),(w-8-cx)/(outerW/2),
-      (cy-12)/(outerH/2),(h-bottom-16-cy)/(outerH/2),
-      (navLeft-12-cx)/(blueW/2),(cy-64)/(blueH/2)
+      (cy-top-12)/(outerH/2),(h-bottom-16-cy)/(outerH/2)
     ));
-    state.scene.layout({width:w,height:h,mobile,cx,cy,scale,bottom});
     root.style.setProperty('--tennis-court-x',`${cx}px`);
     const titleScale=Math.max(.75,Math.min(1.65,blueW*scale*.82/Math.max(1,title.offsetWidth)));
     root.style.setProperty('--tennis-title-scale',String(titleScale));
-    root.style.setProperty('--tennis-title-y',`${Math.round(cy-blueH*scale*.43-title.offsetTop+title.offsetHeight*(titleScale-1)/2)}px`);
+    const heroTop=title.closest('.hero').getBoundingClientRect().top+scrollY;
+    const titleTop=cy-blueH*scale*.70;
+    state.scene.layout({width:w,height:h,mobile,cx,cy,scale,bottom});
+    root.style.setProperty('--tennis-title-y',`${Math.round(titleTop-heroTop-title.offsetTop+title.offsetHeight*(titleScale-1)/2)}px`);
     root.style.setProperty('--tennis-title-x',`${Math.round(cx-(title.offsetLeft+title.offsetWidth/2))}px`);
     // Project the bottom of the green surround into screen coordinates.
     const projection=Math.hypot(90,14);
     const courtBottom=cy+((blueH*.5+window.TennisScene.surroundReach)*90+.57*14)*scale/projection;
-    const aboutTop=Math.min(courtBottom+Math.max(6,Math.min(10,scale*.3)),h-bottom-54);
+    const aboutTop=Math.min(
+      (courtBottom+h-bottom)/2-aboutGroup.offsetHeight/2-Math.max(110,h*.20),
+      h-bottom-aboutGroup.offsetHeight-32
+    );
     // The group remains in the hero layout, even while its button is translated.
     if(aboutGroup.offsetWidth){
       root.style.setProperty('--tennis-about-dx',`${cx-(aboutGroup.offsetLeft+aboutGroup.offsetWidth/2)}px`);
-      root.style.setProperty('--tennis-about-dy',`${aboutTop-aboutGroup.offsetTop}px`);
+      root.style.setProperty('--tennis-about-dy',`${aboutTop-heroTop-aboutGroup.offsetTop}px`);
     }
     state.dirty=true;positionMarker(false)
   }
@@ -206,6 +207,7 @@
     state.entering=false;state.startedAt=null;state.settled=true;
     state.scene.showFinal();
     state.scene.goTo(root.dataset.page,true);
+    setSceneSection(root.dataset.page);
     root.classList.add('is-tennis-sun-out','is-tennis-scene-out','is-tennis-title','is-tennis-court','is-tennis-score');
     score.style.setProperty('--score-y','0px');score.style.setProperty('--score-angle','0deg');
     clearTimeline();state.dirty=true;wake()
@@ -217,15 +219,17 @@
     const token={};state.loading=token;
     try{
       await load();if(state.loading!==token)return;
-      state.active=true;state.settled=false;state.startedAt=null;
+      state.active=true;state.settled=false;state.startedAt=null;updateHomeCourtFade();
       layout();date();
       const animate=!reduce.matches&&root.dataset.page==='home';
       if(animate){
+        setSceneSection('home');
         state.scene.fly();
         state.entering=true;timeline(0);
         root.classList.add('is-tennis-entering');
       } else {
         state.scene.showFinal();state.scene.goTo(root.dataset.page,true);
+        setSceneSection(root.dataset.page);
       }
       root.classList.add('is-tennis-mode','is-tennis-sun-out','is-tennis-scene-out');
       startAnimalPeeks();
@@ -253,13 +257,14 @@
     state.loading=null;state.active=false;state.settled=false;state.entering=false;state.startedAt=null;
     clearTimeline();
     if(state.raf)cancelAnimationFrame(state.raf);state.raf=0;state.last=0;
-    root.classList.remove('is-tennis-loading','is-tennis-mode','is-tennis-ball','is-tennis-sun-out','is-tennis-scene-out','is-tennis-title','is-tennis-court','is-tennis-score');
+    root.classList.remove('is-tennis-loading','is-tennis-mode','is-tennis-ball','is-tennis-sun-out','is-tennis-scene-out','is-tennis-title','is-tennis-court','is-tennis-score','is-court-home-scene');
     button.classList.remove('is-loading');button.removeAttribute('aria-disabled');status.textContent='';
     // Keep the prepared court for a fast subsequent activation.
     if(state.scene)state.scene.showFinal();
     if(marker){stopBallMotion();marker.remove();marker=null;ballAngle=0}
     root.style.removeProperty('--tennis-title-x');root.style.removeProperty('--tennis-title-y');root.style.removeProperty('--tennis-title-scale');
     root.style.removeProperty('--tennis-court-x');
+    root.style.removeProperty('--court-home-opacity');
     ['--tennis-about-dx','--tennis-about-dy'].forEach(p=>root.style.removeProperty(p));
     score.style.removeProperty('--score-y');score.style.removeProperty('--score-angle')
     if(wasActive)document.dispatchEvent(new Event('tennismodeexit'));
@@ -275,12 +280,40 @@
   }
   button.addEventListener('click',activate);
   classicButton.addEventListener('click',returnToClassic);
+  let sceneSection='home',navigationUntil=0;
+  function setSceneSection(section){
+    sceneSection=section;
+    root.classList.toggle('is-court-home-scene',section==='home');
+  }
+  function updateHomeCourtFade(){
+    if(!state.active)return;
+    const progress=clamp((window.scrollY/Math.max(1,innerHeight)-.05)/.20);
+    const eased=progress*progress*(3-2*progress);
+    root.style.setProperty('--court-home-opacity',String(1-(1-.26)*eased));
+    if(!state.settled||performance.now()<navigationUntil)return;
+    let next='home';
+    for(const section of document.querySelectorAll('.pages > .page')){
+      if(section.getBoundingClientRect().top<=innerHeight*.65)next=section.id;
+    }
+    if(next!==sceneSection){
+      setSceneSection(next);state.scene.goTo(next,reduce.matches);state.dirty=true;wake();
+    }
+  }
+  addEventListener('scroll',updateHomeCourtFade,{passive:true});
+  document.querySelectorAll('.side-nav__link, .status-bar__name').forEach(link=>{
+    link.addEventListener('click',()=>{navigationUntil=performance.now()+700},true);
+  });
+  updateHomeCourtFade();
   addEventListener('keydown',e=>{if(e.key==='Escape'&&state.active)returnToClassic();else if(e.key==='Escape'&&state.loading)exit()});
   document.addEventListener('sitepagechange',e=>{
     if(!state.active)return;
     if(!state.settled)finalNow();
     if(e.detail==='home')requestAnimationFrame(()=>{if(state.active&&root.dataset.page==='home'){layout();wake()}});
-    state.scene.goTo(e.detail,reduce.matches);state.dirty=true;positionMarker(true);wake()
+    if(performance.now()<navigationUntil||sceneSection===e.detail){
+      if(sceneSection!==e.detail)state.scene.goTo(e.detail,reduce.matches);
+      setSceneSection(e.detail);
+    }
+    state.dirty=true;positionMarker(true);wake()
   });
   addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.active){layout();wake()}},120)},{passive:true});
   document.addEventListener('visibilitychange',()=>{

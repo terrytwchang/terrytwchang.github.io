@@ -1,16 +1,12 @@
 /* =========================================================
    Terry Chang - About Me
 
-   1. Pond config (top of file): cell size, fish, speed, colours.
-   2. UI: side-nav state, page switching, status bar.
-   3. Ambient motion: parallax, petals and the ASCII koi canvas.
+   1. UI: side-nav state, page switching, status bar.
+   2. Ambient motion: parallax and petals.
 
    Motion rules:
      - one requestAnimationFrame loop for all JS motion
-     - the loop stops while the tab is hidden, and the pond is
-       skipped while it is offscreen
-     - only cheap canvas work per frame (pre-rendered tiles,
-       cached backdrop, a few hundred cells)
+     - the loop stops while the tab is hidden
      - prefers-reduced-motion gets a still, complete scene
    ========================================================= */
 
@@ -100,22 +96,24 @@ const POND = {
   // =======================================================
   // Pages - one section at a time, with a zoom transition
   // =======================================================
-  const PAGE_TRANSITION_MS = 700;
-
   const pagesRoot = document.querySelector('.pages');
   const pageNodes = pagesRoot
     ? Array.from(pagesRoot.querySelectorAll('.page'))
     : [];
+  const sectionSceneLayers = new Map(
+    Array.from(document.querySelectorAll('[data-section-scene]')).map((layer) => [
+      layer.dataset.sectionScene,
+      layer
+    ])
+  );
   const navLinks = Array.from(
     document.querySelectorAll('.side-nav__link[href^="#"]')
   );
-  const pageScroll = new Map();
 
   let currentPage = null;
-  let pageTimer = 0;
-  let queuedPage = null;
   let activeSpotlight = null;
   let hobbiesPage = null;
+  let sectionScrollFrame = 0;
 
 
   // The down arrows belong to the first screen of Hobbies only.
@@ -126,7 +124,7 @@ const POND = {
 
     const scrolled =
       document.documentElement.dataset.page === 'hobbies' &&
-      hobbiesPage.scrollTop > window.innerHeight * 0.35;
+      window.scrollY > hobbiesPage.offsetTop + window.innerHeight * 0.35;
 
     document.documentElement.classList.toggle('is-scrolled', scrolled);
   }
@@ -165,9 +163,81 @@ const POND = {
       : 'Terry Chang · About Me';
   }
 
-  // Switch pages. The old page zooms out over the dark scene while
-  // the new one zooms in; both are transform/opacity only.
-  function showPage(id, push, instant) {
+  function updateSectionScenes() {
+    if (pageNodes.length < 2 || sectionSceneLayers.size === 0) return;
+
+    const focusY = window.scrollY + window.innerHeight * 0.5;
+    const pageTops = pageNodes.map((page) => page.getBoundingClientRect().top + window.scrollY);
+    const halfBlend = Math.max(180, Math.min(420, window.innerHeight * 0.34));
+    let activeIndex = 0;
+    let transitionIndex = -1;
+    let nearestBoundary = Infinity;
+
+    for (let i = 1; i < pageNodes.length; i += 1) {
+      if (focusY >= pageTops[i]) activeIndex = i;
+      const distance = Math.abs(focusY - pageTops[i]);
+      if (distance <= halfBlend && distance < nearestBoundary) {
+        transitionIndex = i;
+        nearestBoundary = distance;
+      }
+    }
+
+    let blend = 0;
+    if (transitionIndex > 0) {
+      const boundary = pageTops[transitionIndex];
+      blend = Math.max(0, Math.min(1, (focusY - (boundary - halfBlend)) / (halfBlend * 2)));
+    }
+
+    sectionSceneLayers.forEach((layer, id) => {
+      const pageIndex = pageNodes.findIndex((page) => page.id === id);
+      if (pageIndex < 1) {
+        layer.style.opacity = '0';
+        return;
+      }
+
+      let opacity;
+      if (transitionIndex > 0) {
+        if (pageIndex < transitionIndex) opacity = 1;
+        else if (pageIndex === transitionIndex) opacity = blend;
+        else opacity = 0;
+      } else {
+        opacity = pageIndex <= activeIndex ? 1 : 0;
+      }
+
+      layer.style.opacity = opacity.toFixed(3);
+    });
+  }
+
+  function scrollToSection(page) {
+    const scroller = document.scrollingElement || document.documentElement;
+    const start = scroller.scrollTop;
+    const margin = parseFloat(getComputedStyle(page).scrollMarginTop) || 0;
+    scrollToPosition(page.getBoundingClientRect().top + start - margin);
+  }
+
+  function scrollToPosition(position) {
+    cancelAnimationFrame(sectionScrollFrame);
+    const scroller = document.scrollingElement || document.documentElement;
+    const start = scroller.scrollTop;
+    const target = Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, position));
+    const move = top => window.scrollTo({ top, behavior: 'instant' });
+    if (isReduced()) {
+      move(target);
+      return;
+    }
+    const duration = Math.min(460, Math.max(260, Math.abs(target - start) * 0.35));
+    const started = performance.now();
+    const step = now => {
+      const t = Math.min(1, Math.max(0, (now - started) / duration));
+      const eased = t * t * (3 - 2 * t);
+      move(start + (target - start) * eased);
+      sectionScrollFrame = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    sectionScrollFrame = requestAnimationFrame(step);
+  }
+
+  // Scroll to a section in the single continuous document.
+  function showPage(id, push) {
     const next = pageById(id) || pageById('home');
 
     if (!next) {
@@ -179,27 +249,7 @@ const POND = {
       activeSpotlight.cancel();
     }
 
-    // Clicking the page you are on returns it to the top.
-    if (next === currentPage) {
-      next.scrollTo({
-        top: 0,
-        behavior: isReduced() ? 'auto' : 'smooth'
-      });
-      return;
-    }
-
-    // Ignore clicks while a transition is still running. Keep the
-    // last request and whether it was a click (push) or a history
-    // move (popstate), so the URL can stay in sync afterwards.
-    if (pageTimer) {
-      queuedPage = { id, push };
-      return;
-    }
-
     hideAllWordPreviews();
-
-    const previous = currentPage;
-    const reduced = isReduced() || instant;
 
     if (push) {
       try {
@@ -209,100 +259,17 @@ const POND = {
       }
     }
 
-    // Animated switches only: mark the switch BEFORE flipping
-    // data-page below. updateScrollHints() forces a layout flush,
-    // which is where the background scene's transition gets created
-    // - it must already see .is-switching or it captures the slow
-    // About-open timing and trails behind the page animation.
-    if (!reduced) {
-      document.documentElement.classList.add('is-switching');
-    }
-
-    // The "Main" nav item now represents the landing page too.
     setActiveNav(id);
     document.documentElement.dataset.page = id;
     document.dispatchEvent(new CustomEvent('sitepagechange', { detail: id }));
     updateDocumentTitle(next);
-
-    next.hidden = false;
-    next.setAttribute('aria-hidden', 'false');
-    next.inert = false;
-    next.scrollTop = pageScroll.get(next.id) || 0;
     updateScrollHints();
 
-    // The print canvas cannot measure itself while hidden.
     if (printCanvas && next.contains(printCanvas)) {
       resizePrint();
     }
-
-    if (reduced) {
-      if (previous) {
-        pageScroll.set(previous.id, previous.scrollTop);
-        previous.hidden = true;
-        previous.setAttribute('aria-hidden', 'true');
-        previous.inert = true;
-        previous.classList.remove('is-current');
-      }
-
-      next.classList.add('is-current');
-      currentPage = next;
-      next.focus({ preventScroll: true });
-      playWhoosh(0);
-      return;
-    }
-
-    // A soft whoosh on every swap.
-    playWhoosh(0);
-
-    if (previous) {
-      pageScroll.set(previous.id, previous.scrollTop);
-      previous.classList.remove('is-current');
-      previous.classList.add('is-leaving');
-      previous.setAttribute('aria-hidden', 'true');
-      previous.inert = true;
-    }
-
-    next.classList.add('is-entering');
-
-    // Force a frame so the browser starts the entrance animation.
-    void next.offsetWidth;
-    next.classList.add('is-current');
     currentPage = next;
-
-    pageTimer = window.setTimeout(() => {
-      if (previous) {
-        previous.hidden = true;
-        previous.classList.remove('is-leaving');
-      }
-
-      next.classList.remove('is-entering');
-
-      document.documentElement.classList.remove('is-switching');
-      pageTimer = 0;
-      next.focus({ preventScroll: true });
-
-      if (queuedPage) {
-        const queued = queuedPage;
-        queuedPage = null;
-
-        // The click was swallowed by the running transition, so its
-        // history entry was never pushed. Replace the current entry
-        // (the one the first click pushed) with the page now shown,
-        // so the address bar matches the view. A queued popstate has
-        // already moved history - leave it alone.
-        if (queued.push) {
-          try {
-            window.history.replaceState({ page: queued.id }, '', `#${queued.id}`);
-          } catch (error) {
-            // file:// previews refuse history updates; switching still works.
-          }
-        }
-
-        showPage(queued.id, false);
-      }
-    }, document.documentElement.classList.contains('is-tennis-mode')
-      ? (window.TennisScene?.navigationSeconds || 0.6) * 1000
-      : PAGE_TRANSITION_MS);
+    scrollToSection(next);
   }
 
   function setupPages() {
@@ -312,33 +279,49 @@ const POND = {
 
     document.documentElement.classList.add('pages-ready');
 
-    const initialId = pageIdFromHash();
-
     pageNodes.forEach((page) => {
       page.tabIndex = -1;
-      const active = page.id === initialId;
-
-      page.hidden = !active;
-      page.setAttribute('aria-hidden', String(!active));
-      page.inert = !active;
-
-      if (active) {
-        page.classList.add('is-current');
-      }
+      page.hidden = false;
+      page.setAttribute('aria-hidden', 'false');
+      page.inert = false;
+      page.classList.add('is-current');
     });
 
+    const initialId = pageIdFromHash();
     currentPage = pageById(initialId) || pageNodes[0];
     setActiveNav(initialId);
     document.documentElement.dataset.page = initialId;
     updateDocumentTitle(currentPage);
+    updateSectionScenes();
 
-    // Track Hobbies' own scroll for the down-arrow hints.
-    hobbiesPage = pageById('hobbies');
-    if (hobbiesPage) {
-      hobbiesPage.addEventListener('scroll', updateScrollHints, {
-        passive: true
+    if (window.location.hash) {
+      requestAnimationFrame(() => {
+        currentPage.scrollIntoView({ behavior: 'auto', block: 'start' });
       });
     }
+
+    let scrollCheckFrame = 0;
+    const syncSection = () => {
+      scrollCheckFrame = 0;
+      updateScrollHints();
+      updateSectionScenes();
+      if (sectionScrollFrame) return;
+      const marker = document.querySelector('.side-nav').getBoundingClientRect().bottom + 20;
+      let page = pageNodes[0];
+      for (const candidate of pageNodes) {
+        if (candidate.getBoundingClientRect().top <= marker) page = candidate;
+      }
+      if (page.id === document.documentElement.dataset.page) return;
+      currentPage = page;
+      setActiveNav(page.id);
+      document.documentElement.dataset.page = page.id;
+      updateDocumentTitle(page);
+      document.dispatchEvent(new CustomEvent('sitepagechange', { detail: page.id }));
+    };
+    hobbiesPage = pageById('hobbies');
+    window.addEventListener('scroll', () => {
+      if (!scrollCheckFrame) scrollCheckFrame = requestAnimationFrame(syncSection);
+    }, { passive: true });
 
     navLinks.forEach((link) => {
       link.addEventListener('click', (event) => {
@@ -449,21 +432,6 @@ const POND = {
         thumb.appendChild(petalsClone);
       }
 
-      // Canvas pixels are not cloned, so copy them into a fresh canvas.
-      const koi = document.querySelector('.koi-pond');
-      if (koi && koi.width > 0 && koi.height > 0) {
-        const koiCopy = document.createElement('canvas');
-        koiCopy.width = koi.width;
-        koiCopy.height = koi.height;
-        koiCopy.className = 'koi-pond';
-        koiCopy.setAttribute('aria-hidden', 'true');
-
-        const koiCtx = koiCopy.getContext('2d');
-        if (koiCtx) {
-          koiCtx.drawImage(koi, 0, 0);
-          thumb.appendChild(koiCopy);
-        }
-      }
     }
 
     // --- The page itself ---
@@ -789,7 +757,7 @@ const POND = {
   }
 
   function setupWordPreviews() {
-    document.querySelectorAll('[data-preview]').forEach((word) => {
+    document.querySelectorAll('[data-preview]:not(.about-panel *)').forEach((word) => {
       const kind = word.dataset.preview;
 
       if (!WORD_PREVIEWS[kind]) {
@@ -840,7 +808,7 @@ const POND = {
     }
 
     const finish = () => {
-      showPage(pageId, true, true);
+      showPage(pageId, true);
       const centeredScroll =
         target.offsetTop - window.innerHeight / 2 + target.offsetHeight / 2;
       targetPage.scrollTop = Math.max(
@@ -926,7 +894,7 @@ const POND = {
 
   function setupWordActions() {
     document.addEventListener('click', (event) => {
-      const word = event.target.closest('[data-spotlight], [data-page]');
+      const word = event.target.closest('[data-spotlight], a[data-page]');
 
       if (!word) {
         return;
@@ -934,7 +902,7 @@ const POND = {
 
       event.preventDefault();
 
-      if (word.dataset.spotlight) {
+      if (word.dataset.spotlight && !word.closest('.about-panel')) {
         openSpotlight(
           word.dataset.page || 'experience',
           word.dataset.spotlight,
@@ -1597,12 +1565,8 @@ const POND = {
     ctx.setTransform(print.dpr, 0, 0, print.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // Soft ink-wash glow behind the model.
-    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.6);
-    glow.addColorStop(0, 'rgba(143, 191, 168, 0.18)');
-    glow.addColorStop(0.55, 'rgba(220, 235, 245, 0.12)');
-    glow.addColorStop(1, 'rgba(250, 248, 243, 0)');
-    ctx.fillStyle = glow;
+    // A flat wash keeps the model legible without a glossy spotlight.
+    ctx.fillStyle = 'rgba(220, 235, 245, 0.1)';
     ctx.fillRect(0, 0, w, h);
 
     // Print-bed grid.
@@ -1710,11 +1674,6 @@ const POND = {
       }
     }
 
-    const gradient = ctx.createLinearGradient(cx, cy - scale, cx, cy + scale);
-    gradient.addColorStop(0, 'rgba(200, 69, 58, 0.9)');
-    gradient.addColorStop(0.5, 'rgba(31, 36, 48, 0.9)');
-    gradient.addColorStop(1, 'rgba(143, 191, 168, 0.9)');
-
     buckets.forEach((segments, index) => {
       if (segments.length === 0) {
         return;
@@ -1727,7 +1686,7 @@ const POND = {
       }
 
       ctx.globalAlpha = 0.18 + index * 0.15;
-      ctx.strokeStyle = gradient;
+      ctx.strokeStyle = 'rgba(31, 36, 48, 0.58)';
       ctx.lineWidth = 0.7 + index * 0.16;
       ctx.stroke();
     });
@@ -1765,8 +1724,6 @@ const POND = {
     if (scanHead) {
       ctx.save();
       ctx.globalAlpha = 1;
-      ctx.shadowColor = 'rgba(205, 230, 76, 0.9)';
-      ctx.shadowBlur = 14;
       ctx.fillStyle = 'rgba(205, 230, 76, 1)';
       ctx.beginPath();
       ctx.arc(scanHead.x, scanHead.y, 2.6, 0, Math.PI * 2);
@@ -1878,127 +1835,20 @@ const POND = {
   // The AudioContext is created inside the click handler (the
   // user gesture); nothing plays before that.
   // -------------------------------------------------------
-  const audio = {
-    ctx: null,
-    master: null,
-    noise: null,
-    t0: 0,
-    baseGain: 0.15,
-    nodes: [],
-    timers: [],
-    onVisibility: null
-  };
-
-  // Every source is tracked so an exit can stop it and drop it.
-  function trackAudioNode(source, chain) {
-    audio.nodes.push({ source, chain });
-
-    source.addEventListener(
-      'ended',
-      () => {
-        chain.forEach((node) => node.disconnect());
-        source.disconnect();
-
-        const index = audio.nodes.findIndex((item) => item.source === source);
-        if (index >= 0) {
-          audio.nodes.splice(index, 1);
-        }
-      },
-      { once: true }
-    );
-  }
-
-  function scheduleTone(start, options) {
-    const ctx = audio.ctx;
-    if (!ctx) {
-      return;
-    }
-
-    const {
-      type = 'sine',
-      from,
-      to,
-      peak,
-      attack = 0.005,
-      decay = 0.15
-    } = options;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = type;
-    osc.frequency.setValueAtTime(from, start);
-    if (to && to !== from) {
-      osc.frequency.exponentialRampToValueAtTime(to, start + attack + decay);
-    }
-
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(peak, start + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + attack + decay);
-
-    osc.connect(gain);
-    gain.connect(audio.master);
-    osc.start(start);
-    osc.stop(start + attack + decay + 0.03);
-
-    trackAudioNode(osc, [gain]);
-  }
-
-  function scheduleNoise(start, options) {
-    const ctx = audio.ctx;
-    if (!ctx || !audio.noise) {
-      return;
-    }
-
-    const {
-      duration = 0.3,
-      from = 800,
-      to = 300,
-      q = 0.8,
-      peak = 0.1,
-      attack = 0.02
-    } = options;
-
-    const source = ctx.createBufferSource();
-    source.buffer = audio.noise;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.Q.value = q;
-    filter.frequency.setValueAtTime(from, start);
-    filter.frequency.exponentialRampToValueAtTime(to, start + duration);
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(peak, start + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(audio.master);
-    source.start(start, Math.random() * 0.3, duration + 0.02);
-    source.stop(start + duration + 0.02);
-
-    trackAudioNode(source, [filter, gain]);
-  }
 
   // -------------------------------------------------------
-  // Sound: one shared context for music and interface effects.
-  // Nothing is created until the visitor turns sound on (the
-  // prompt buttons or the two controls in the bottom bar).
+  // Sound: one shared context for ambient music. Nothing is
+  // created until the visitor turns music on (the prompt
+  // button or the control in the bottom bar).
   // -------------------------------------------------------
   const sound = {
     ctx: null,
     master: null,
     musicGain: null,
-    sfxGain: null,
     musicOn: false,
-    sfxOn: false,
-    musicVolume: 0.7,
-    sfxVolume: 0.7,
-    noise: null,
-    drone: null,
+    musicVolume: 0.75,
     echo: null,
+    chordIndex: -1,
     voiceBus: null,     // notes of the current music run
     musicTimer: 0,
     onVisibility: null
@@ -2021,9 +1871,9 @@ const POND = {
       const ctx = new AudioCtor();
       const master = ctx.createGain();
       const compressor = ctx.createDynamicsCompressor();
+      const limiter = ctx.createDynamicsCompressor();
       const filter = ctx.createBiquadFilter();
       const music = ctx.createGain();
-      const sfx = ctx.createGain();
 
       // Gentle glue and a soft ceiling: nothing harsh.
       compressor.threshold.value = -26;
@@ -2039,10 +1889,8 @@ const POND = {
       // Reduced motion is about 30% quieter.
       master.gain.value = isReduced() ? 0.7 : 1;
       music.gain.value = 0;
-      sfx.gain.value = 0;
 
       music.connect(master);
-      sfx.connect(master);
       master.connect(compressor);
       compressor.connect(filter);
       filter.connect(ctx.destination);
@@ -2050,15 +1898,6 @@ const POND = {
       sound.ctx = ctx;
       sound.master = master;
       sound.musicGain = music;
-      sound.sfxGain = sfx;
-
-      // One shared noise buffer for the whooshes.
-      const length = Math.floor(ctx.sampleRate * 1.5);
-      sound.noise = ctx.createBuffer(1, length, ctx.sampleRate);
-      const data = sound.noise.getChannelData(0);
-      for (let i = 0; i < length; i += 1) {
-        data[i] = Math.random() * 2 - 1;
-      }
 
       if (ctx.state === 'suspended' && ctx.resume) {
         ctx.resume().catch(() => {});
@@ -2076,95 +1915,34 @@ const POND = {
     if (!sound.ctx) {
       return;
     }
-
     const t = sound.ctx.currentTime;
     const musicLevel = sound.musicOn
-      ? Math.pow(sound.musicVolume, 2) * (sound.ducked ? 0.12 : 1)
+      ? Math.min(1, Math.pow(sound.musicVolume, 1.7) * (sound.ducked ? 0.28 : 0.88))
       : 0;
-    const sfxLevel = sound.sfxOn ? Math.pow(sound.sfxVolume, 2) : 0;
-
     sound.musicGain.gain.setTargetAtTime(musicLevel, t, 0.1);
-    sound.sfxGain.gain.setTargetAtTime(sfxLevel, t, 0.06);
   }
 
   // --- Ambient music (classic mode only) ---
-  // Sparse, warm notes wandering a pentatonic scale over a slow
-  // breathing pad, with long reverb tails and real rests between
-  // phrases: quiet game-soundtrack ambience, nothing to a beat.
+  // Warm, slow-moving chords with a soft melody on top — all
+  // synthesized, no audio files.
   const MUSIC_SCALE = [
-    261.63, 293.66, 329.63, 392, 440,
-    523.25, 587.33, 659.26, 783.99
+    130.81, 146.83, 164.81, 174.61, 196, 220, 246.94,
+    261.63, 293.66, 329.63, 349.23, 392
   ];
   const MUSIC_CHORDS = [
-    [130.81, 164.81, 196, 246.94], // Cmaj7
-    [110, 130.81, 164.81, 196], // Am7
-    [87.31, 110, 130.81, 164.81], // Fmaj7
-    [98, 123.47, 146.83, 164.81] // G6
+    [130.81, 164.81, 196, 246.94], // Cmaj7  (I)
+    [110, 130.81, 164.81, 196],    // Am7    (vi)
+    [87.31, 110, 130.81, 164.81],  // Fmaj7  (IV)
+    [98, 123.47, 146.83, 174.61]   // G6     (V)
   ];
   const MUSIC_BASS = [65.41, 55, 43.65, 49];
 
-  function startMusicPad() {
-    if (!sound.ctx || sound.drone) {
-      return;
-    }
-
-    const ctx = sound.ctx;
-    const gain = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-
-    gain.gain.value = 0.0001;
-    gain.gain.setTargetAtTime(0.022, ctx.currentTime, 3);
-
-    filter.type = 'lowpass';
-    filter.frequency.value = 520;
-    filter.Q.value = 0.5;
-
-    // A very slow breath on the cutoff keeps it alive.
-    lfo.frequency.value = 0.03;
-    lfoGain.gain.value = 160;
-    lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
-    lfo.start();
-
-    const voices = MUSIC_CHORDS[0].map((freq, index) => {
-      const osc = ctx.createOscillator();
-      const voiceGain = ctx.createGain();
-
-      osc.type = index === 0 ? 'triangle' : 'sine';
-      osc.frequency.value = freq;
-      osc.detune.value = index % 2 ? 5 : -4;
-      voiceGain.gain.value = index === 0 ? 1 : 0.55;
-      osc.connect(voiceGain);
-      voiceGain.connect(filter);
-      osc.start();
-      return osc;
-    });
-
-    filter.connect(gain);
-    gain.connect(sound.musicGain);
-
-    sound.drone = { gain, lfo, voices, chord: -1 };
-  }
-
-  // Glide the pad to the next chord: the frequencies ease over, so
-  // the music never stops or restarts. `when` places the glide on
-  // the audio clock, which matters once notes are scheduled ahead.
+  // Advance the harmony without creating a continuous background drone.
   function moveMusicChord(when) {
-    if (!sound.drone || !sound.ctx) {
+    if (!sound.ctx) {
       return;
     }
-
-    sound.drone.chord = (sound.drone.chord + 1) % MUSIC_CHORDS.length;
-    const t = Math.max(
-      sound.ctx.currentTime + 0.1,
-      when || 0
-    );
-
-    MUSIC_CHORDS[sound.drone.chord].forEach((freq, index) => {
-      sound.drone.voices[index].frequency.setTargetAtTime(freq, t, 2.2);
-    });
+    sound.chordIndex = (sound.chordIndex + 1) % MUSIC_CHORDS.length;
   }
 
   // A generated impulse (no audio files): a darkening noise tail
@@ -2204,10 +1982,10 @@ const POND = {
     const echoWet = ctx.createGain();
 
     dry.gain.value = 0.42;
-    wet.gain.value = 0.68;
+    wet.gain.value = 0.5;
     delay.delayTime.value = 0.46;
     feedback.gain.value = 0.24;
-    echoWet.gain.value = 0.3;
+    echoWet.gain.value = 0.18;
 
     convolver.buffer = makeReverbImpulse(ctx, 3.8);
 
@@ -2251,10 +2029,10 @@ const POND = {
 
     glint.type = 'sine';
     glint.frequency.value = freq * 2;
-    glintGain.gain.value = 0.12;
+    glintGain.gain.value = 0.18;
 
     filter.type = 'lowpass';
-    filter.frequency.value = Math.min(1800, freq * 4.5);
+    filter.frequency.value = Math.min(2600, freq * 5.5);
     filter.Q.value = 0.25;
 
     // Soft attack and long tail for a smooth, vibey feel.
@@ -2286,7 +2064,7 @@ const POND = {
   // A deep, almost inaudible root under each phrase.
   function playMusicBass(when) {
     const ctx = sound.ctx;
-    if (!ctx || !sound.drone) {
+    if (!ctx || sound.chordIndex < 0) {
       return;
     }
 
@@ -2294,24 +2072,23 @@ const POND = {
     const gain = ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.value = MUSIC_BASS[sound.drone.chord];
+    osc.frequency.value = MUSIC_BASS[sound.chordIndex];
 
     gain.gain.setValueAtTime(0.0001, when);
-    gain.gain.linearRampToValueAtTime(0.04, when + 1.2);
-    gain.gain.exponentialRampToValueAtTime(0.0001, when + 7);
+    gain.gain.linearRampToValueAtTime(0.025, when + 0.8);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 5);
 
     osc.connect(gain);
     gain.connect(sound.voiceBus || sound.musicGain);
     osc.start(when);
-    osc.stop(when + 7.2);
+    osc.stop(when + 5.2);
   }
 
   function startMusic() {
-    if (!sound.ctx || sound.drone) {
+    if (!sound.ctx || sound.voiceBus) {
       return;
     }
 
-    startMusicPad();
     startMusicSpace();
 
     // Every note of this run goes through its own bus, so stopping
@@ -2330,7 +2107,7 @@ const POND = {
       // A new phrase: shift the pad and put a low root underneath.
       if (walk.left <= 0) {
         moveMusicChord(time);
-        walk.left = 5 + Math.floor(Math.random() * 5);
+        walk.left = 6 + Math.floor(Math.random() * 4);
         playMusicBass(time + 0.1);
       }
 
@@ -2347,18 +2124,27 @@ const POND = {
 
       playMusicNote(
         MUSIC_SCALE[walk.index],
-        0.03 + Math.random() * 0.016,
+        0.034 + Math.random() * 0.014,
         time,
-        3.6 + Math.random() * 2.4
+        4.6 + Math.random() * 2.6
       );
 
-      // Now and then a faint answer a few scale steps above.
-      if (Math.random() < 0.28) {
+      // A soft answer keeps the line musical without becoming busy.
+      if (Math.random() < 0.3) {
         playMusicNote(
           MUSIC_SCALE[Math.min(MUSIC_SCALE.length - 1, walk.index + 3)],
-          0.014 + Math.random() * 0.01,
-          time + 0.36,
-          2.8
+          0.014 + Math.random() * 0.007,
+          time + 0.42,
+          3.8
+        );
+      }
+
+      if (Math.random() < 0.08) {
+        playMusicNote(
+          MUSIC_SCALE[Math.max(0, walk.index - 2)],
+          0.01,
+          time + 0.78,
+          3.4
         );
       }
 
@@ -2366,8 +2152,8 @@ const POND = {
 
       // Fast, flowing notes with a tiny breath between phrases.
       return walk.left > 0
-        ? 0.55 + Math.random() * 0.45
-        : 1.2 + Math.random() * 0.8;
+        ? 0.78 + Math.random() * 0.42
+        : 1.5 + Math.random() * 0.9;
     };
 
     // Notes live on the audio clock, not on timers. Browsers throttle
@@ -2401,28 +2187,6 @@ const POND = {
       sound.musicTimer = 0;
     }
 
-    if (sound.drone && sound.ctx) {
-      const drone = sound.drone;
-      sound.drone = null;
-      drone.gain.gain.setTargetAtTime(0.0001, sound.ctx.currentTime, 0.4);
-
-      window.setTimeout(() => {
-        drone.voices.forEach((osc) => {
-          try {
-            osc.stop();
-          } catch (error) {
-            // already stopped
-          }
-        });
-        try {
-          drone.lfo.stop();
-        } catch (error) {
-          // already stopped
-        }
-        drone.gain.disconnect();
-      }, 1800);
-    }
-
     // Silence notes that were scheduled ahead, then drop their bus.
     if (sound.voiceBus && sound.ctx) {
       const bus = sound.voiceBus;
@@ -2453,48 +2217,6 @@ const POND = {
         });
       }, 3000);
     }
-  }
-
-  // A soft airy whoosh when the page changes; the pan follows the
-  // direction of the switch.
-  function playWhoosh(direction) {
-    const ctx = sound.ctx;
-    if (!ctx || !sound.sfxOn || !sound.noise || ctx.state !== 'running') {
-      return;
-    }
-
-    const t = ctx.currentTime + 0.01;
-    const duration = 0.34;
-    const source = ctx.createBufferSource();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-
-    source.buffer = sound.noise;
-
-    filter.type = 'bandpass';
-    filter.Q.value = 0.9;
-    filter.frequency.setValueAtTime(340, t);
-    filter.frequency.exponentialRampToValueAtTime(2600, t + duration * 0.45);
-    filter.frequency.exponentialRampToValueAtTime(560, t + duration);
-
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.14, t + 0.05);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-
-    source.connect(filter);
-    filter.connect(gain);
-
-    if (pan) {
-      pan.pan.value = direction;
-      gain.connect(pan);
-      pan.connect(sound.sfxGain);
-    } else {
-      gain.connect(sound.sfxGain);
-    }
-
-    source.start(t, Math.random() * 1.1, duration + 0.05);
-    source.stop(t + duration + 0.05);
   }
 
   function watchSoundVisibility() {
@@ -2532,20 +2254,16 @@ const POND = {
   const SOUND_DETENTS = [0, 25, 50, 75, 100];
   const SOUND_MAGNET = 6;
 
-  function soundIsOn(kind) {
-    return kind === 'music' ? sound.musicOn : sound.sfxOn;
+  function soundIsOn() {
+    return sound.musicOn;
   }
 
-  function soundVolume(kind) {
-    return kind === 'music' ? sound.musicVolume : sound.sfxVolume;
+  function soundVolume() {
+    return sound.musicVolume;
   }
 
-  function setSoundVolume(kind, value) {
-    if (kind === 'music') {
-      sound.musicVolume = value;
-    } else {
-      sound.sfxVolume = value;
-    }
+  function setSoundVolume(value) {
+    sound.musicVolume = value;
   }
 
   function nearestDetent(value) {
@@ -2554,18 +2272,18 @@ const POND = {
     );
   }
 
-  // Buttons and sliders always show the real state: a slider sits at
-  // 0 whenever its sound is off.
+  // Buttons and sliders always show the real state: the slider sits at
+  // 0 whenever music is off.
   function syncSoundUI() {
+    const on = soundIsOn();
+
     document.querySelectorAll('.sound-btn').forEach((button) => {
-      const on = soundIsOn(button.dataset.sound);
       button.classList.toggle('is-on', on);
       button.setAttribute('aria-pressed', String(on));
     });
 
     document.querySelectorAll('.sound-slider').forEach((slider) => {
-      const kind = slider.dataset.sound;
-      const value = soundIsOn(kind) ? Math.round(soundVolume(kind) * 100) : 0;
+      const value = on ? Math.round(soundVolume() * 100) : 0;
       slider.value = value;
       slider.style.setProperty('--fill', value + '%');
 
@@ -2583,25 +2301,15 @@ const POND = {
     document.querySelectorAll('.sound-btn').forEach((button) => {
       button.addEventListener('click', () => {
         ensureAudio();
-        const kind = button.dataset.sound;
-        const on = !soundIsOn(kind);
+        const on = !soundIsOn();
 
-        if (kind === 'music') {
-          sound.musicOn = on;
+        sound.musicOn = on;
 
-          if (on) {
-            if (!sound.musicVolume) sound.musicVolume = 0.7;
-            startMusic();
-          } else {
-            stopMusic();
-          }
+        if (on) {
+          if (!sound.musicVolume) sound.musicVolume = 0.7;
+          startMusic();
         } else {
-          sound.sfxOn = on;
-
-          if (on) {
-            if (!sound.sfxVolume) sound.sfxVolume = 0.7;
-            playWhoosh(0.2);
-          }
+          stopMusic();
         }
 
         syncSoundUI();
@@ -2610,8 +2318,6 @@ const POND = {
     });
 
     document.querySelectorAll('.sound-slider').forEach((slider) => {
-      const kind = slider.dataset.sound;
-
       slider.addEventListener('input', () => {
         let value = Number(slider.value);
 
@@ -2622,19 +2328,15 @@ const POND = {
           slider.value = value;
         }
 
-        setSoundVolume(kind, value / 100);
+        setSoundVolume(value / 100);
 
-        // Sliding off 0 turns the sound on; sliding to 0 turns it off.
-        if (value > 0 !== soundIsOn(kind)) {
-          if (kind === 'music') {
-            sound.musicOn = value > 0;
-            if (value > 0) {
-              startMusic();
-            } else {
-              stopMusic();
-            }
+        // Sliding off 0 turns the music on; sliding to 0 turns it off.
+        if (value > 0 !== soundIsOn()) {
+          sound.musicOn = value > 0;
+          if (value > 0) {
+            startMusic();
           } else {
-            sound.sfxOn = value > 0;
+            stopMusic();
           }
         }
 
@@ -2650,9 +2352,9 @@ const POND = {
 
         if (Math.abs(detent - value) <= SOUND_MAGNET) {
           slider.value = detent;
-          setSoundVolume(kind, detent / 100);
+          setSoundVolume(detent / 100);
         } else {
-          setSoundVolume(kind, value / 100);
+          setSoundVolume(value / 100);
         }
 
         syncSoundUI();
@@ -2661,6 +2363,26 @@ const POND = {
     });
 
     syncSoundUI();
+    setupSoundPanelCollapse();
+  }
+
+  // The volume panel opens on hover / focus and auto-collapses when the
+  // cursor leaves the control (so using the slider doesn't leave it open
+  // forever). A data-open attribute drives the CSS so JS and :hover stay
+  // in sync: mouseenter sets it, mouseleave/focusout clear it unless the
+  // other interaction is still active.
+  function setupSoundPanelCollapse() {
+    document.querySelectorAll('.sound-ctl').forEach((ctl) => {
+      const open = () => ctl.setAttribute('data-open', 'true');
+      const close = () => {
+        if (!ctl.matches(':hover') && !ctl.matches(':focus-within')) {
+          ctl.removeAttribute('data-open');
+        }
+      };
+      ctl.addEventListener('mouseenter', open, { passive: true });
+      ctl.addEventListener('mouseleave', close, { passive: true });
+      ctl.addEventListener('focusout', close);
+    });
   }
 
   // The entry gate: the whole screen first, asking about sound.
@@ -2673,8 +2395,7 @@ const POND = {
       '<circle cx="34" cy="9" r="5" fill="#C8453A" opacity="0.9" />' +
       '<path d="M3 24 C9 17 13 18.5 18 21.5 C23 14 29 12.5 37 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />' +
       '</svg>' +
-      '<p class="sound-gate__title">Sound on?</p>' +
-      '<p class="sound-gate__text">Soft music and little effects. You can change it any time in the bottom bar.</p>' +
+      '<p class="sound-gate__title">Ambient music?</p>' +
       '<p class="sound-gate__note">Tip: this site is best on a good computer with hardware graphics (GPU) acceleration turned on.</p>' +
       '<div class="sound-gate__row">' +
       '<button class="sound-gate__btn sound-gate__btn--yes" type="button">On</button>' +
@@ -2696,15 +2417,12 @@ const POND = {
       .addEventListener('click', () => {
         ensureAudio();
         if (!sound.musicVolume) sound.musicVolume = 0.7;
-        if (!sound.sfxVolume) sound.sfxVolume = 0.7;
         sound.musicOn = true;
-        sound.sfxOn = true;
         syncSoundUI();
         applySoundLevels();
 
         startMusic();
 
-        playWhoosh(0);
         close();
       });
 
@@ -2712,7 +2430,6 @@ const POND = {
       .querySelector('.sound-gate__btn--no')
       .addEventListener('click', () => {
         sound.musicOn = false;
-        sound.sfxOn = false;
         stopMusic();
         syncSoundUI();
         applySoundLevels();
@@ -2838,7 +2555,9 @@ const POND = {
   }
 
   // -------------------------------------------------------
-  // Hobbies cards: fade up on scroll, bullets stagger in
+  // Hobbies cards: keep the content present immediately. The page is now
+  // one continuous scroll, so an entrance animation here makes the first
+  // load feel like the content is arriving late.
   // -------------------------------------------------------
   function setupHobbyCards() {
     const cards = Array.from(document.querySelectorAll('[data-fade]'));
@@ -2853,26 +2572,7 @@ const POND = {
       });
     });
 
-    if (isReduced() || !('IntersectionObserver' in window)) {
-      cards.forEach((card) => card.classList.add('is-visible'));
-      return;
-    }
-
-    cards.forEach((card) => card.classList.add('fade-up'));
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.15 }
-    );
-
-    cards.forEach((card) => observer.observe(card));
+    cards.forEach((card) => card.classList.add('is-visible'));
   }
 
   // -------------------------------------------------------
@@ -3065,13 +2765,12 @@ const POND = {
         const top = Math.max(28, Math.min(76, window.innerHeight * 0.085));
         const lift = Math.max(0, title.offsetTop - top);
         const gap = Math.max(28, Math.min(48, window.innerHeight * 0.05));
-        const titleCenter = title.offsetLeft + title.offsetWidth / 2;
         // Both poses use the individual translate and scale properties. This
         // keeps the court title and the Bio title on one continuous path.
-        hero.style.setProperty('--tennis-bio-title-x', `${Math.round(panel.offsetLeft - titleCenter)}px`);
+        hero.style.setProperty('--tennis-bio-title-x', '0px');
         hero.style.setProperty('--tennis-bio-title-y', `${-Math.round(lift)}px`);
         hero.style.setProperty('--about-lift', `${Math.round(lift)}px`);
-        hero.style.setProperty('--about-panel-top', `${Math.round(title.offsetTop - lift + title.offsetHeight + gap)}px`);
+        hero.style.setProperty('--about-panel-top', `${Math.round(title.getBoundingClientRect().bottom - hero.getBoundingClientRect().top + gap)}px`);
         return;
       }
       // Read the actual animated position. The target lift can be ahead of
@@ -3145,7 +2844,7 @@ const POND = {
       const panelGap = Math.max(44, window.innerHeight * 0.08);
       hero.style.setProperty(
         '--about-panel-top',
-        `${Math.round(restBottom - nextLift + panelGap)}px`
+        `${Math.round(title.offsetTop + title.offsetHeight + panelGap)}px`
       );
     };
 
@@ -3165,7 +2864,11 @@ const POND = {
     const setOpen = (open) => {
       // Measure and set the destination before changing state. Layout reads
       // after the class change can start a transition toward an old pose.
-      if (open) placeAbout();
+      if (open) {
+        placeAbout();
+        const buttonBottom = toggle.getBoundingClientRect().bottom;
+        hero.style.setProperty('--about-panel-top', `${Math.round(buttonBottom - hero.getBoundingClientRect().top + 16)}px`);
+      }
       hero.classList.toggle('is-about', open);
 
       if (open) {
@@ -3181,9 +2884,58 @@ const POND = {
 
     };
 
-    toggle.addEventListener('click', () => setOpen(true));
+    toggle.addEventListener('click', () => {
+      if (hero.classList.contains('is-about')) {
+        closeAbout();
+        return;
+      }
+      setOpen(true);
+      requestAnimationFrame(() => {
+        const rect = panel.getBoundingClientRect();
+        const experienceTitle = document.querySelector('#experience .section__title');
+        const centerBio = window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2;
+        const showNextHeading = experienceTitle
+          ? window.scrollY + experienceTitle.getBoundingClientRect().top - window.innerHeight * .81
+          : centerBio;
+        const top = Math.max(0, rect.height < window.innerHeight * .55 ? showNextHeading : centerBio);
+        scrollToPosition(top);
+      });
+    });
+    let autoOpened = false;
+    let autoDismissed = false;
+    let scrollFrame = 0;
+    let lastAboutScrollY = window.scrollY;
+    const syncAboutScroll = () => {
+      scrollFrame = 0;
+      const threshold = window.innerHeight * 0.05;
+      const y = window.scrollY;
+      const scrollingUp = y < lastAboutScrollY;
+      lastAboutScrollY = y;
+      if (scrollingUp && y < window.innerHeight * 0.15 &&
+          document.documentElement.dataset.page === 'home' && hero.classList.contains('is-about')) {
+        autoOpened = false;
+        autoDismissed = true;
+        setOpen(false);
+      }
+      if (y < window.innerHeight * 0.025) {
+        autoDismissed = false;
+        if (autoOpened) {
+          autoOpened = false;
+          setOpen(false);
+        }
+      } else if (document.documentElement.dataset.page === 'home' &&
+                 y >= threshold && !autoDismissed && !hero.classList.contains('is-about')) {
+        autoOpened = true;
+        setOpen(true);
+      }
+    };
+    window.addEventListener('scroll', () => {
+      if (!scrollFrame) scrollFrame = requestAnimationFrame(syncAboutScroll);
+    }, { passive: true });
     const closeAbout = () => {
       if (!hero.classList.contains('is-about')) return;
+      autoOpened = false;
+      autoDismissed = true;
       const restoreFocus = panel.contains(document.activeElement);
       setOpen(false);
       if (restoreFocus) toggle.focus({ preventScroll: true });
@@ -3209,6 +2961,10 @@ const POND = {
       }
     });
     document.addEventListener('sitepagechange', (event) => {
+      if (event.detail !== 'home' && hero.classList.contains('is-about')) {
+        autoOpened = false;
+        setOpen(false);
+      }
       if (event.detail === 'home' && hero.classList.contains('is-about')) {
         requestAnimationFrame(placeAbout);
       }
@@ -3235,6 +2991,12 @@ const POND = {
   setupSoundControls();
   setupSoundGate();
   setupPages();
+  if (window.scrollY === 0 && (!location.hash || location.hash === '#home')) {
+    document.documentElement.classList.add('show-home-scroll-hints');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 0) document.documentElement.classList.remove('show-home-scroll-hints');
+    }, { passive: true, once: false });
+  }
   setupAboutPanel();
   setupWordPreviews();
   setupWordActions();
