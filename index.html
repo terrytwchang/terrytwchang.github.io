@@ -29,34 +29,6 @@
   <svg class="ink-scape" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice"
        aria-hidden="true" focusable="false">
     <defs>
-      <!-- Airy sky wash: warm white into a pale sky. -->
-      <linearGradient id="sky-wash" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#FAF8F3" />
-        <stop offset="0.55" stop-color="#F5F6F2" />
-        <stop offset="1" stop-color="#DCEBF5" stop-opacity="0.5" />
-      </linearGradient>
-
-      <!-- Soft glow behind the sun. -->
-      <radialGradient id="sun-glow" cx="50%" cy="50%" r="50%">
-        <stop offset="0" stop-color="#C8453A" stop-opacity="0.32" />
-        <stop offset="0.6" stop-color="#C8453A" stop-opacity="0.1" />
-        <stop offset="1" stop-color="#C8453A" stop-opacity="0" />
-      </radialGradient>
-
-      <!-- Mist band: transparent at both edges, warm white in the middle. -->
-      <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#FAF8F3" stop-opacity="0" />
-        <stop offset="0.5" stop-color="#FAF8F3" stop-opacity="0.85" />
-        <stop offset="1" stop-color="#FAF8F3" stop-opacity="0" />
-      </linearGradient>
-
-      <!-- Soft mist puff (radial, so no expensive blur filter is needed). -->
-      <radialGradient id="mist-puff" cx="50%" cy="50%" r="50%">
-        <stop offset="0" stop-color="#FAF8F3" stop-opacity="0.8" />
-        <stop offset="0.6" stop-color="#FAF8F3" stop-opacity="0.35" />
-        <stop offset="1" stop-color="#FAF8F3" stop-opacity="0" />
-      </radialGradient>
-
       <!-- Keeps the sun seam inside the disc. -->
       <clipPath id="sun-clip">
         <circle cx="1080" cy="250" r="86" />
@@ -65,19 +37,18 @@
       <!-- One half of the drifting mist. It is reused 1440 units apart
            so the loop can wrap with no visible jump. -->
       <g id="mist-half">
-        <ellipse cx="180" cy="640" rx="330" ry="54" fill="url(#mist-puff)" opacity="0.85" />
-        <ellipse cx="640" cy="720" rx="390" ry="46" fill="url(#mist-puff)" opacity="0.8" />
-        <ellipse cx="1080" cy="660" rx="350" ry="56" fill="url(#mist-puff)" opacity="0.75" />
-        <ellipse cx="1360" cy="760" rx="310" ry="44" fill="url(#mist-puff)" opacity="0.7" />
+        <ellipse cx="180" cy="640" rx="330" ry="54" fill="#FAF8F3" opacity="0.12" />
+        <ellipse cx="640" cy="720" rx="390" ry="46" fill="#FAF8F3" opacity="0.11" />
+        <ellipse cx="1080" cy="660" rx="350" ry="56" fill="#FAF8F3" opacity="0.1" />
+        <ellipse cx="1360" cy="760" rx="310" ry="44" fill="#FAF8F3" opacity="0.09" />
       </g>
     </defs>
 
     <!-- Sky -->
-    <rect width="1440" height="900" fill="url(#sky-wash)" />
+    <rect width="1440" height="900" fill="#FAF8F3" />
 
     <!-- Sun: breathing glow + soft red disc + faint tennis-ball seam -->
     <g class="ink-scape__sun">
-      <circle class="ink-scape__sun-glow" cx="1080" cy="250" r="230" fill="url(#sun-glow)" />
       <circle class="ink-scape__sun-disc" cx="1080" cy="250" r="86" fill="#C8453A" opacity="0.8" />
       <g class="ink-scape__sun-seam" clip-path="url(#sun-clip)"
          fill="none" stroke="#FAF8F3" stroke-width="2" opacity="0.28">
@@ -97,7 +68,7 @@
     </g>
 
     <!-- Mist between far and mid ranges -->
-    <rect x="0" y="560" width="1440" height="220" fill="url(#mist)" />
+    <rect x="0" y="560" width="1440" height="220" fill="#FAF8F3" opacity="0.18" />
 
     <!-- Mid range: a whisper of jade -->
     <g class="ink-scape__parallax" data-parallax="0.5">
@@ -109,7 +80,7 @@
     </g>
 
     <!-- Mist between mid and near ranges -->
-    <rect x="0" y="680" width="1440" height="200" fill="url(#mist)" />
+    <rect x="0" y="680" width="1440" height="200" fill="#FAF8F3" opacity="0.16" />
 
     <!-- Near range: stronger ink foreground -->
     <g class="ink-scape__parallax" data-parallax="0.85">
@@ -121,7 +92,7 @@
     </g>
 
     <!-- Foreground mist wash keeps the bottom airy -->
-    <rect x="0" y="780" width="1440" height="120" fill="url(#mist)" />
+    <rect x="0" y="780" width="1440" height="120" fill="#FAF8F3" opacity="0.14" />
 
     <!-- Drifting mist: two identical halves, 1440 units apart,
          sliding exactly one period so the loop never jumps. -->
@@ -133,12 +104,128 @@
     </g>
   </svg>
 
+  <!-- Section atmospheres crossfade with scroll instead of changing at a seam. -->
+  <div class="section-scenes" aria-hidden="true">
+    <svg class="section-scene section-scene--experience" data-section-scene="experience"
+         viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" focusable="false">
+      <rect width="1440" height="900" fill="#FAF8F3" />
+      <path d="M0 0 H1440 V640 C1220 600 1020 622 820 598 C570 568 320 625 0 580Z"
+            fill="#dce8eb" opacity="0.34" />
+      <g fill="none" stroke="#1F2430" stroke-width="2" opacity="0.075">
+        <path d="M70 125 H530 V286 H70Z M70 178 H530 M224 125 V286 M377 125 V286" />
+        <path d="M940 112 H1370 V272 H940Z M940 164 H1370 M1084 112 V272 M1227 112 V272" />
+        <path d="M115 210 H190 V340 H115 M190 278 H275 V340 H190 M275 222 H360 V340 H275" />
+        <path d="M980 222 H1060 V340 H980 M1060 286 H1140 V340 H1060 M1140 230 H1220 V340 H1140" />
+      </g>
+      <path d="M0 712 C220 694 400 728 590 704 C820 675 1065 721 1440 686 V900 H0Z"
+            fill="#8FBFA8" opacity="0.16" />
+      <path d="M0 766 H1440 V900 H0Z" fill="#1F2430" opacity="0.07" />
+      <path d="M0 755 H1440" stroke="#1F2430" stroke-width="4" opacity="0.1" />
+      <path d="M115 814 H1325" stroke="#FAF8F3" stroke-width="18" opacity="0.2" />
+      <g fill="none" stroke="#1F2430" opacity="0.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M105 505 H255 V575 H410 V525 H555 V600 H705" stroke-width="5" />
+        <path d="M735 515 H855 V570 H940" stroke-width="5" />
+        <circle cx="105" cy="505" r="8" fill="#8FBFA8" />
+        <circle cx="410" cy="575" r="8" fill="#8FBFA8" />
+        <circle cx="555" cy="525" r="8" fill="#8FBFA8" />
+        <circle cx="940" cy="570" r="8" fill="#8FBFA8" />
+      </g>
+      <g fill="#1F2430" opacity="0.11">
+        <path d="M1010 710 V657 H1110 V710Z" />
+        <rect x="1036" y="630" width="48" height="27" rx="5" />
+        <circle cx="1060" cy="624" r="11" />
+      </g>
+      <path d="M1060 630 L1018 505 Q1008 475 1037 455 L1187 409 Q1225 397 1241 365 L1270 305"
+            fill="none" stroke="#1F2430" stroke-width="42" stroke-linecap="round" stroke-linejoin="round" opacity="0.13" />
+      <path d="M1060 630 L1018 505 Q1008 475 1037 455 L1187 409 Q1225 397 1241 365 L1270 305"
+            fill="none" stroke="#8FBFA8" stroke-width="25" stroke-linecap="round" stroke-linejoin="round" opacity="0.33" />
+      <g fill="#FAF8F3" stroke="#1F2430" stroke-width="7" opacity="0.45">
+        <circle cx="1060" cy="630" r="24" />
+        <circle cx="1018" cy="505" r="22" />
+        <circle cx="1187" cy="409" r="22" />
+        <circle cx="1241" cy="365" r="18" />
+      </g>
+      <path d="M1258 312 L1235 276 M1270 305 L1288 266 M1266 309 L1308 320"
+            fill="none" stroke="#1F2430" stroke-width="9" stroke-linecap="round" opacity="0.34" />
+      <g fill="none" stroke="#FAF8F3" opacity="0.24">
+        <path d="M30 688 C240 664 360 710 560 686" stroke-width="26" />
+        <path d="M640 739 C830 712 1020 752 1190 725" stroke-width="18" />
+      </g>
+    </svg>
+
+    <svg class="section-scene section-scene--hobbies" data-section-scene="hobbies"
+         viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" focusable="false">
+      <rect width="1440" height="900" fill="#FAF8F3" />
+      <path d="M0 0 H1440 V410 C1190 374 1010 430 815 402 C555 366 345 438 0 392Z"
+            fill="#dbe8e1" opacity="0.46" />
+      <g fill="#8FBFA8" opacity="0.17">
+        <path d="M0 420 C130 350 235 384 337 354 C410 332 470 374 540 357 V520 H0Z" />
+        <path d="M1440 416 C1302 342 1190 388 1088 352 C1012 326 950 372 888 354 V520 H1440Z" />
+      </g>
+      <path d="M0 452 L1440 452 V900 H0Z" fill="#8FBFA8" opacity="0.22" />
+      <path d="M190 450 L1250 450 L1510 900 H-70Z" fill="#789f91" opacity="0.13" />
+      <path d="M210 474 L1230 474 L1440 900 H0Z" fill="#8FBFA8" opacity="0.1" />
+      <g fill="none" stroke="#FAF8F3" stroke-width="5" opacity="0.48">
+        <path d="M190 450 L-70 900 M1250 450 L1510 900" />
+        <path d="M458 450 L345 900 M982 450 L1095 900" />
+        <path d="M190 450 H1250 M110 585 H1330 M35 760 H1405 M-70 900 H1510" />
+      </g>
+      <g fill="none" stroke="#1F2430" opacity="0.2">
+        <path d="M0 579 H1440" stroke-width="4" />
+        <path d="M0 591 H1440" stroke-width="1" />
+        <path d="M90 560 V614 M1350 560 V614" stroke-width="5" />
+        <path d="M135 579 H1305 M220 586 H1220 M315 592 H1125" stroke-width="1" />
+      </g>
+      <circle cx="1080" cy="245" r="79" fill="#d8dfad" opacity="0.76" />
+      <g fill="none" stroke="#FAF8F3" stroke-width="7" opacity="0.88">
+        <path d="M1011 220 C1040 237 1040 263 1011 280" />
+        <path d="M1149 220 C1120 237 1120 263 1149 280" />
+      </g>
+      <g fill="none" stroke="#FAF8F3" stroke-width="20" opacity="0.2">
+        <path d="M0 400 C240 370 380 415 600 390 S1010 365 1440 405" />
+        <path d="M0 425 C280 400 420 440 640 417 S1060 395 1440 432" />
+      </g>
+    </svg>
+
+    <svg class="section-scene section-scene--more" data-section-scene="more"
+         viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" focusable="false">
+      <rect width="1440" height="900" fill="#FAF8F3" />
+      <path d="M0 0 H1440 V620 C1180 590 1005 630 815 612 C590 592 360 645 0 594Z"
+            fill="#e2e9ef" opacity="0.54" />
+      <circle cx="330" cy="240" r="142" fill="#d9d4c4" opacity="0.18" />
+      <circle cx="330" cy="240" r="96" fill="#f0e4c7" opacity="0.82" />
+      <circle cx="330" cy="240" r="119" fill="none" stroke="#8FBFA8" stroke-width="2" opacity="0.24" />
+      <g fill="#1F2430" opacity="0.28">
+        <circle cx="565" cy="142" r="3" /><circle cx="642" cy="224" r="2.5" />
+        <circle cx="760" cy="116" r="3" /><circle cx="880" cy="207" r="2.5" />
+        <circle cx="1002" cy="132" r="2" /><circle cx="1180" cy="210" r="3" />
+        <circle cx="1302" cy="104" r="2.5" /><circle cx="1090" cy="315" r="2" />
+      </g>
+      <g fill="none" stroke="#1F2430" stroke-width="2" opacity="0.14">
+        <path d="M565 142 L642 224 L760 116 L880 207 L1002 132 L1180 210 L1302 104" />
+        <path d="M1180 210 L1090 315" />
+      </g>
+      <path d="M0 545 C175 514 302 552 470 531 C660 507 800 550 970 526 C1150 500 1280 535 1440 510 V900 H0Z"
+            fill="#9cb8c2" opacity="0.2" />
+      <path d="M0 602 C180 575 320 613 495 590 C670 568 835 608 1015 584 C1170 564 1320 591 1440 570 V900 H0Z"
+            fill="#8FBFA8" opacity="0.13" />
+      <path d="M0 680 C190 650 345 690 520 668 C690 646 845 681 1020 658 C1190 636 1335 672 1440 649 V900 H0Z"
+            fill="#1F2430" opacity="0.075" />
+      <g fill="none" stroke="#FAF8F3" stroke-linecap="round" opacity="0.58">
+        <path d="M210 650 C265 640 320 641 378 652" stroke-width="6" />
+        <path d="M250 692 C300 684 345 685 397 696" stroke-width="4" />
+        <path d="M1010 625 C1070 613 1125 614 1185 626" stroke-width="6" />
+        <path d="M1050 666 C1095 657 1145 658 1195 669" stroke-width="4" />
+        <path d="M570 742 C635 731 692 733 756 745" stroke-width="5" />
+        <path d="M620 784 C670 777 715 778 765 788" stroke-width="3" />
+      </g>
+      <path d="M0 810 C160 775 305 820 450 792 C600 764 745 814 900 786 C1060 758 1220 810 1440 770 V900 H0Z"
+            fill="#1F2430" opacity="0.1" />
+    </svg>
+  </div>
+
   <!-- Falling petals are generated here by js/script.js -->
   <div class="petals" aria-hidden="true"></div>
-
-  <!-- ASCII koi: a persistent ambient layer, visible on every page.
-       aria-hidden and pointer-events: none, so it never blocks links. -->
-  <canvas class="koi-pond" aria-hidden="true"></canvas>
 
   <!-- Warm edge glow while the About reveal plays (js/script.js). -->
   <span class="about-glow" aria-hidden="true"></span>
@@ -149,14 +236,10 @@
           <path d="M0 0 H13 M0 0 V13" fill="none" stroke="#597d8e" stroke-width="1.3"/>
         </pattern>
         <clipPath id="bio-racket-head"><ellipse cx="0" cy="0" rx="111" ry="151"/></clipPath>
-        <radialGradient id="bio-ball-felt" cx="32%" cy="25%" r="80%">
-          <stop offset="0" stop-color="#e4e9ae"/>
-          <stop offset="1" stop-color="#a9bd78"/>
-        </radialGradient>
       </defs>
       <g class="tennis-bio-scene__ball" opacity=".42">
         <g id="bio-ball-detail">
-        <circle cx="155" cy="733" r="139" fill="url(#bio-ball-felt)" stroke="#a3b477" stroke-width="3"/>
+        <circle cx="155" cy="733" r="139" fill="#b7c77f" stroke="#a3b477" stroke-width="3"/>
         <path d="M34 665 C115 676 164 729 164 807 Q164 850 140 870 M172 597 C151 641 166 685 212 714 Q252 740 291 728" fill="none" stroke="#faf6dc" stroke-width="9"/>
         <path d="M34 665 C115 676 164 729 164 807 Q164 850 140 870 M172 597 C151 641 166 685 212 714 Q252 740 291 728" fill="none" stroke="#c9d09a" stroke-width="2"/>
         </g>
@@ -184,25 +267,21 @@
 
   <!-- =========================================================
        Side navigation: vertical rail on the far right.
-       Rest state: short bars + small labels.
+       Rest state: small labels.
        Hover / keyboard focus: expands into a glass panel.
        ========================================================= -->
   <nav class="side-nav glass" aria-label="Primary">
     <a class="side-nav__link" href="#home">
       <span class="side-nav__label">Home</span>
-      <span class="side-nav__bar" aria-hidden="true"></span>
     </a>
     <a class="side-nav__link" href="#experience">
       <span class="side-nav__label">Experience</span>
-      <span class="side-nav__bar" aria-hidden="true"></span>
     </a>
     <a class="side-nav__link" href="#hobbies">
       <span class="side-nav__label">Hobbies</span>
-      <span class="side-nav__bar" aria-hidden="true"></span>
     </a>
     <a class="side-nav__link" href="#more">
       <span class="side-nav__label">More</span>
-      <span class="side-nav__bar" aria-hidden="true"></span>
     </a>
   </nav>
 
@@ -223,7 +302,14 @@
       </p>
 
       <!-- Hero content -->
-      <h1 id="hero-title" class="hero__name">Terry Chang</h1>
+      <h1 id="hero-title" class="hero__name">
+        <span class="hero__intro">Hi, my name is</span>
+        <span class="hero__name-text">Terry Chang</span>
+      </h1>
+
+      <p class="hero__now" id="hero-now">
+        <span class="hero__now__text" id="hero-now-text"></span>
+      </p>
 
       <!-- About Me: the text itself is the button (no box). Opening it
            swirls the ball away, lifts the title toward the sun and
@@ -243,37 +329,27 @@
         <div class="about-panel" id="about-panel" aria-hidden="true" inert>
           <div class="bio__text">
             <p>
-              Hi, I&rsquo;m Terry, a middle school student with an interest in
-              <a class="brush word" href="#experience" data-page="experience"
-                 data-spotlight="usaco" data-preview="experience">technology</a>.
+              Hi, I&rsquo;m Terry. I&rsquo;m a middle school student interested in
+              <a class="brush word" href="#experience" data-page="experience">technology</a>,
+              robotics, and tennis.
+            </p>
+            <p>
+              I play competitive <a class="brush word" href="#hobbies" data-page="hobbies">tennis</a>
+              outside of school, both singles and doubles.
+              <a class="brush word" href="https://en.wikipedia.org/wiki/Carlos_Alcaraz"
+                 target="_blank" rel="noopener noreferrer">Carlos Alcaraz</a> is my favorite player.
+            </p>
+            <p>
+              I used to be on <a class="brush word" href="#experience" data-page="experience">Spark Motors</a>,
+              an FTC robotics team. We worked on the same robots throughout the season,
+              from building the frame to writing the code that ran it.
             </p>
             <p>
               I speak <strong class="brush">Mandarin</strong> and
-              <strong class="brush">English</strong> fluently, and I am
+              <strong class="brush">English</strong> fluently, and I&rsquo;m
               currently learning <strong class="brush">Spanish</strong>.
             </p>
-            <p>
-              Outside of class, I enjoy
-              <a class="brush word" href="#hobbies" data-page="hobbies"
-                 data-preview="hobbies" data-spotlight="tennis">tennis</a>, and I
-              especially admire
-              <a class="brush word" href="https://en.wikipedia.org/wiki/Carlos_Alcaraz"
-                 target="_blank" rel="noopener noreferrer"
-                 data-preview="alcaraz">Carlos Alcaraz</a>.
-            </p>
-            <p>
-              I used to be part of a
-              <a class="brush word" href="#experience" data-page="experience"
-                 data-preview="robotics" data-spotlight="robotics">robotics</a>
-              team.
-            </p>
           </div>
-          <button class="about-back" type="button">
-            <svg viewBox="0 0 28 10" aria-hidden="true" focusable="false">
-              <path d="M28 5H2M6.5 1 2 5l4.5 4" />
-            </svg>
-            <span>Back</span>
-          </button>
         </div>
       </div>
     </section>
@@ -443,7 +519,6 @@
            4. Add a nav item:
               <a class="side-nav__link" href="#your-id">
                 <span class="side-nav__label">Your label</span>
-                <span class="side-nav__bar" aria-hidden="true"></span>
               </a>
            5. Done: every <section class="page"> with an id is
               picked up as a page automatically.
@@ -482,8 +557,8 @@
   <footer class="status-bar">
     <a class="status-bar__name" href="#home">Terry Chang</a>
 
-    <!-- Sound: one button for music, one for effects. Hover or
-         focus morphs the volume panel out of whichever one. -->
+    <!-- Sound: one button for ambient music. Hover or focus
+         morphs the volume panel out of it. -->
     <div class="status-bar__sound">
       <div class="sound-ctl">
         <button class="sound-btn" type="button" data-sound="music"
@@ -499,26 +574,8 @@
             <span class="sound-panel__label">Music</span>
             <span class="sound-panel__value">0%</span>
           </div>
-          <input class="sound-slider" type="range" min="0" max="100" value="70"
+        <input class="sound-slider" type="range" min="0" max="100" value="75"
                  data-sound="music" aria-label="Music volume" />
-        </div>
-      </div>
-
-      <div class="sound-ctl">
-        <button class="sound-btn" type="button" data-sound="fx"
-                aria-label="Sound effects" aria-pressed="false">
-          <svg class="sound-btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M4 13c2.6-7 4.7-7 7.3 0s4.7 7 7.3 0" />
-            <circle cx="18.6" cy="6" r="1.1" />
-          </svg>
-        </button>
-        <div class="sound-panel" role="group" aria-label="Effects volume">
-          <div class="sound-panel__head">
-            <span class="sound-panel__label">Effects</span>
-            <span class="sound-panel__value">0%</span>
-          </div>
-          <input class="sound-slider" type="range" min="0" max="100" value="70"
-                 data-sound="fx" aria-label="Effects volume" />
         </div>
       </div>
     </div>

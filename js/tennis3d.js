@@ -22,11 +22,6 @@
       data[i]+=n;data[i+1]+=n;data[i+2]+=n
     }
     g.putImageData(grain,0,0);
-    for(const x of [w*.055,w*.945]) for(let i=0;i<35;i++){
-      const y=rand()*h,r=20+rand()*65, grad=g.createRadialGradient(x,y,0,x,y,r);
-      grad.addColorStop(0,'rgba(190,216,230,.045)');grad.addColorStop(1,'rgba(190,216,230,0)');
-      g.fillStyle=grad;g.fillRect(x-r,y-r,r*2,r*2);
-    }
     g.strokeStyle='#f5f7f1';g.lineWidth=.07*sy;g.lineCap='butt';
     const line=(x,y,a,b)=>{g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()};
     const m=4;g.strokeRect(m,m,w-2*m,h-2*m);
@@ -42,11 +37,6 @@
     const greens=['#328334','#419442','#26752d','#64a744','#398d36','#a6c985'];
     // A warm green wash under overlapping pencil strokes.
     g.globalAlpha=.62;g.fillStyle='#419239';g.fillRect(0,0,w,h);g.globalAlpha=1;
-    for(let i=0;i<520;i++){
-      const x=rand()*w,y=rand()*h,r=25+rand()*110;
-      const a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,'rgba(67,145,47,.13)');a.addColorStop(1,'rgba(67,145,47,0)');
-      g.fillStyle=a;g.fillRect(x-r,y-r,r*2,r*2)
-    }
     // Batch the pencil strokes by colour and opacity.
     for(let group=0;group<24;group++){
       g.beginPath();
@@ -90,7 +80,9 @@
     function mesh(geo,mat,parent=scene){const m=new T.Mesh(geo,mat);parent.add(m);owned.push(geo,mat);return m}
     const slab=mesh(new T.BoxGeometry(C.length,C.thickness,C.width),new T.MeshStandardMaterial({color:0x184b82,roughness:.95}));
     slab.position.y=-C.thickness/2-.012;
-    const surface=mesh(new T.PlaneGeometry(C.length,C.width),new T.MeshStandardMaterial({map:courtTexture(),roughness:1}));
+    const courtMap=courtTexture();
+    const surfaceMaterial=new T.MeshStandardMaterial({map:courtMap,roughness:1});
+    const surface=mesh(new T.PlaneGeometry(C.length,C.width),surfaceMaterial);
     surface.rotation.x=-Math.PI/2;
     const greenMaterial=new T.MeshBasicMaterial({map:surroundTexture(),transparent:true,depthWrite:false,side:T.DoubleSide});
     const surround=mesh(new T.PlaneGeometry(SURROUND.length,SURROUND.width),greenMaterial);
@@ -136,7 +128,7 @@
     let w=1,h=1,scale=1,centerX=0,centerY=0,mobile=false,view=[0,0,1],from=[0,0,1],to=[0,0,1],travel=1,flight=1;
     function layout(o){
       w=o.width;h=o.height;mobile=o.mobile;centerX=o.cx;centerY=o.cy;scale=o.scale;
-      back.setSize(w,h,false)
+      back.setSize(w,h,false);
     }
     function goTo(id,instant=false){from=view.slice();to=(views[id]||views.home).slice();travel=instant?1:0;if(instant)view=to.slice()}
     function final(){flight=1;goTo('home',true)}

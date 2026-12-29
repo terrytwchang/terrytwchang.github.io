@@ -1,13 +1,12 @@
 /* =========================================================
    Terry Chang - About Me
-   Light and airy: East Asian ink painting meets liquid glass.
+   Light and airy: East Asian ink painting meets clean ink wash.
    Mobile-first. No frameworks, no build step.
 
    Motion lives in three places:
      - CSS keyframes: mountain drift, mist drift, sun breathing,
-       glass shine, hero entrance.
-     - JS (js/script.js): mountain parallax, falling petals and the
-       ASCII koi canvas.
+       hero entrance.
+     - JS (js/script.js): mountain parallax and falling petals.
      - Everything pauses when the tab is hidden (html.is-paused).
    ========================================================= */
 
@@ -31,7 +30,7 @@
   /* Glass */
   --glass-fill: rgba(250, 248, 243, 0.58);
   --glass-border: rgba(255, 255, 255, 0.65);
-  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-highlight: transparent;
   --glass-fallback: rgba(250, 248, 243, 0.94);
   --blur-glass: 18px;
   --saturate-glass: 145%;
@@ -47,18 +46,14 @@
   --space-8: 4.5rem;
 
   /* Radii */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.5rem;
-  --radius-pill: 999px;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
 
   /* Shadows */
-  --shadow-soft:
-    0 1px 2px rgba(31, 36, 48, 0.05),
-    0 8px 24px rgba(31, 36, 48, 0.06);
-  --shadow-lift:
-    0 2px 4px rgba(31, 36, 48, 0.06),
-    0 16px 40px rgba(31, 36, 48, 0.1);
+  --shadow-soft: none;
+  --shadow-lift: none;
 
   /* Type */
   --font-serif:
@@ -212,6 +207,24 @@ a {
     opacity 0.7s var(--ease-out);
 }
 
+.section-scenes {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.section-scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  will-change: opacity;
+}
 
 /* JS writes the parallax offset here; the inner <g> keeps drifting. */
 .ink-scape__parallax {
@@ -305,10 +318,6 @@ html.is-paused *::after {
 .glass {
   background: var(--glass-fill);
   border: 1px solid var(--glass-border);
-  box-shadow:
-    var(--shadow-soft),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.22);
   -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
   backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
 }
@@ -373,14 +382,7 @@ html.is-paused *::after {
 }
 
 .side-nav__bar {
-  position: relative;
-  width: 1.1rem;
-  height: 0.2rem;
-  border-radius: var(--radius-pill);
-  background: rgba(31, 36, 48, 0.32);
-  transition:
-    width 0.22s var(--ease-out),
-    background-color 0.22s var(--ease-out);
+  display: none;
 }
 
 /* Active section: longer, darker, coloured bar */
@@ -391,7 +393,12 @@ html.is-paused *::after {
 }
 
 .side-nav__link.is-active .side-nav__label {
-  color: var(--color-ink);
+  color: var(--color-seal);
+  font-weight: 600;
+}
+
+.side-nav__link.is-active {
+  color: var(--color-seal);
 }
 
 /* ---------------------------------------------------------
@@ -490,6 +497,22 @@ html.is-paused *::after {
   margin: 0 0 var(--space-4);
   font-size: clamp(3.25rem, 14vw, 8rem);
   letter-spacing: -0.02em;
+  display: grid;
+  justify-items: center;
+}
+
+.hero__intro {
+  display: block;
+  margin-bottom: 0.22em;
+  color: var(--ink-70);
+  font-size: clamp(0.76rem, 2.1vw, 1.15rem);
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.hero__name-text {
+  display: block;
+  font-family: var(--font-heading) !important;
 }
 
 /* Hero entrance: name fades up, seal stamps in. */
@@ -500,6 +523,18 @@ html.is-paused *::after {
     translate .6s var(--ease-out),
     scale .9s var(--ease-out),
     color .6s;
+}
+
+/* A small, quiet "now" line under the name. Content is hand-edited
+   in index.html (#hero-now-text) and only changes when pushed to git. */
+.hero__now {
+  margin: 0 0 var(--space-6);
+  color: var(--ink-70);
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.65;
+  transition: color 0.6s, opacity 0.6s;
 }
 
 @keyframes hero-rise {
@@ -549,7 +584,35 @@ html.is-paused *::after {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* ---------------------------------------------------------
+   Visual cleanup: flat edges and no elevation effects.
+   --------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.card,
+.glass,
+.side-nav,
+.side-nav__link,
+.sound-btn,
+.sound-panel,
+.team-photo__note,
+.word-preview,
+.coming-card,
+.photo-slot,
+.coach-chip,
+.status-icon {
+  border-radius: 0 !important;
+}
+
+/* The content panels and menu can keep a restrained, almost-square edge. */
+.section .card.glass,
+.side-nav.glass {
+  border-radius: 0.35rem !important;
 }
 
 
@@ -770,23 +833,6 @@ html.is-switching[data-page="home"]:has(.hero.is-about) body > .ink-scape {
 }
 
 /* ---------------------------------------------------------
-   Koi (persistent ambient layer)
-   The ASCII koi are drawn on this canvas by js/script.js.
-   It is fixed to the bottom of the viewport so it shows on
-   every page, behind the page content and above the landscape.
-   --------------------------------------------------------- */
-.koi-pond {
-  position: fixed;
-  right: 0;
-  bottom: var(--status-height);
-  left: 0;
-  z-index: 2;
-  width: 100%;
-  height: clamp(130px, 20vh, 200px);
-  pointer-events: none; /* never blocks links */
-}
-
-/* ---------------------------------------------------------
    Cards
    --------------------------------------------------------- */
 .card {
@@ -803,43 +849,6 @@ html.is-switching[data-page="home"]:has(.hero.is-about) body > .ink-scape {
 
 .card p:last-child {
   margin-bottom: 0;
-}
-
-/* Glass shine: a soft highlight sweeps across each card.
-   Delays below keep the cards from shining all at once. */
-.card::after {
-  content: "";
-  position: absolute;
-  top: -60%;
-  bottom: -60%;
-  left: -30%;
-  width: 40%;
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.55) 50%,
-    transparent 100%
-  );
-  transform: translateX(-260%) skewX(-16deg);
-  animation: glass-shine var(--shine-duration) var(--ease-ink) infinite;
-}
-
-@keyframes glass-shine {
-  0%,
-  58% {
-    opacity: 0;
-    transform: translateX(-260%) skewX(-16deg);
-  }
-  64% {
-    opacity: 0.6;
-  }
-  80%,
-  100% {
-    opacity: 0;
-    transform: translateX(420%) skewX(-16deg);
-  }
 }
 
 .about-card {
@@ -925,12 +934,7 @@ html.is-switching[data-page="home"]:has(.hero.is-about) body > .ink-scape {
   width: 1.15rem;
   height: 1.15rem;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 30%,
-    #f3a49c,
-    var(--color-seal) 55%,
-    #8f2f28 100%
-  );
+  background: var(--color-seal);
   box-shadow:
     0 2px 4px rgba(31, 36, 48, 0.35),
     inset 0 1px 1px rgba(255, 255, 255, 0.5);
@@ -1309,10 +1313,6 @@ html.is-switching[data-page="home"]:has(.hero.is-about) body > .ink-scape {
   animation: hint-bob 1.8s var(--ease-ink) infinite;
 }
 
-html[data-page="hobbies"] .scroll-hint {
-  display: block;
-}
-
 .scroll-hint--left {
   left: var(--space-4);
 }
@@ -1382,11 +1382,7 @@ html.is-scrolled .scroll-hint {
   width: 100%;
   height: clamp(10rem, 24vh, 14rem);
   border-radius: var(--radius-md);
-  background: radial-gradient(
-    circle at 50% 45%,
-    rgba(220, 235, 245, 0.45),
-    rgba(250, 248, 243, 0.05) 70%
-  );
+  background: rgba(220, 235, 245, 0.18);
 }
 
 /* Brush-stroke highlight. It starts revealed; JS adds
@@ -1406,11 +1402,7 @@ html.is-scrolled .scroll-hint {
   z-index: -1;
   inset: 0.16em -0.2em 0.05em;
   border-radius: 0.35em 0.8em 0.4em 0.7em;
-  background: linear-gradient(
-    100deg,
-    rgba(205, 230, 76, 0.6),
-    rgba(143, 191, 168, 0.4)
-  );
+  background: rgba(205, 230, 76, 0.48);
   clip-path: polygon(
     0 18%, 10% 6%, 55% 2%, 100% 10%,
     98% 72%, 90% 92%, 42% 97%, 2% 88%
@@ -1713,22 +1705,7 @@ html.is-spotlight-zoom body > .ink-scape {
   inset: 0;
   z-index: 41;
   pointer-events: none;
-  background:
-    /* Colour hugging the screen outline. */
-    radial-gradient(
-      120% 95% at 50% 50%,
-      transparent 47%,
-      rgba(205, 230, 76, 0.42) 72%,
-      rgba(143, 191, 168, 0.48) 85%,
-      rgba(200, 69, 58, 0.4) 95%,
-      rgba(220, 235, 245, 0.55) 100%
-    ),
-    /* A soft tint where the preview was clicked. */
-    radial-gradient(
-      42% 30% at var(--bx, 50%) var(--by, 50%),
-      rgba(205, 230, 76, 0.22),
-      transparent 70%
-    );
+  background: rgba(205, 230, 76, 0.12);
   opacity: 0;
   animation: preview-burst 1s var(--ease-out) forwards;
 }
@@ -1811,13 +1788,7 @@ html.is-spotlight-zoom body > .ink-scape {
 /* The shimmer rides the existing glass-shine pseudo-element,
    just slower and a little warmer. */
 .coming-card::after {
-  animation-duration: 16s;
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    rgba(205, 230, 76, 0.3) 50%,
-    transparent 100%
-  );
+  display: none;
 }
 
 @keyframes coming-float {
@@ -1854,32 +1825,33 @@ html.is-spotlight-zoom body > .ink-scape {
    --------------------------------------------------------- */
 html.pages-ready,
 html.pages-ready body {
-  height: 100%;
-  overflow: hidden;
+  height: auto;
+  overflow: visible;
 }
 
 html.pages-ready .pages {
-  position: fixed;
-  inset: 0;
+  position: relative;
   z-index: 5;
-  overflow: hidden;
-  perspective: 1600px;
 }
 
 html.pages-ready .page {
-  position: absolute;
-  inset: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  position: relative;
+  min-height: 100svh;
+  overflow: visible;
   padding-right: var(--rail-space);
   padding-bottom: var(--status-height);
-  overscroll-behavior: contain;
+  scroll-margin-top: 3.15rem;
+  overscroll-behavior: auto;
+}
+
+html.pages-ready {
+  scroll-behavior: auto !important;
 }
 
 /* The hero sets display:grid, which beats the UA [hidden] rule.
    This keeps hidden pages actually hidden. */
 html.pages-ready .page[hidden] {
-  display: none;
+  display: block;
 }
 
 html.pages-ready .page.is-entering,
@@ -1890,7 +1862,15 @@ html.pages-ready .page.is-leaving {
 /* Final resting state */
 html.pages-ready .page.is-current {
   opacity: 1;
-  transform: scale(1);
+  transform: none;
+}
+
+/* Section navigation is intentionally instant. */
+html.pages-ready .page.is-entering,
+html.pages-ready .page.is-leaving {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 /* Page swap: the target page sits behind the frame and rises to
@@ -1977,7 +1957,8 @@ html.pages-ready .status-bar {
   gap: var(--space-4);
   min-height: var(--status-height);
   padding: 0.35rem clamp(1rem, 4vw, 2rem);
-  border-top: 1px solid rgba(31, 36, 48, 0.08);
+  /* Temporary development marker for the contact strip's top boundary. */
+  border-top: 1px solid var(--color-seal);
   background: rgba(250, 248, 243, 0.82);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -2049,7 +2030,7 @@ html.pages-ready .status-bar {
 }
 
 .sound-btn.is-on .sound-btn__icon {
-  filter: drop-shadow(0 0 5px rgba(143, 191, 168, 0.85));
+  filter: none;
 }
 
 .sound-btn__icon {
@@ -2075,16 +2056,9 @@ html.pages-ready .status-bar {
   padding: 0.95rem 1.05rem 1.05rem;
   border: 1px solid var(--glass-border);
   border-radius: 1rem;
-  background:
-    radial-gradient(130% 100% at 50% 0%, rgba(255, 255, 255, 0.45), transparent 58%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.08)),
-    var(--glass-fill);
+  background: var(--glass-fill);
   -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
   backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
-  box-shadow:
-    var(--shadow-lift),
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
   opacity: 0;
   visibility: hidden;
   pointer-events: auto;
@@ -2099,6 +2073,7 @@ html.pages-ready .status-bar {
 }
 
 .sound-ctl:hover .sound-panel,
+.sound-ctl[data-open] .sound-panel,
 .sound-ctl:focus-within .sound-panel {
   opacity: 1;
   visibility: visible;
@@ -2109,29 +2084,12 @@ html.pages-ready .status-bar {
 
 /* A light sweeps across the glass as it opens. */
 .sound-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    115deg,
-    transparent 32%,
-    rgba(255, 255, 255, 0.38) 46%,
-    transparent 60%
-  );
-  background-size: 220% 100%;
-  background-position: 135% 0;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    background-position 0.9s var(--ease-out),
-    opacity 0.3s var(--ease-out);
+  display: none;
 }
 
 .sound-ctl:hover .sound-panel::before,
 .sound-ctl:focus-within .sound-panel::before {
-  opacity: 1;
-  background-position: -35% 0;
+  display: none;
 }
 
 /* The panel grows out of the icon: the icon gives way a little. */
@@ -2203,14 +2161,6 @@ html.pages-ready .status-bar {
      side so the painted dots and fill line up exactly with the
      thumb centres (which travel inset by the same amount). */
   --thumb-size: 1.5rem;
-  /* One dot per checkpoint, at the exact thumb-centre positions:
-     0, 25, 50, 75 and 100 of the inset track. */
-  --slider-dots:
-    radial-gradient(circle at 0 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px),
-    radial-gradient(circle at 25% 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px),
-    radial-gradient(circle at 50% 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px),
-    radial-gradient(circle at 75% 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px),
-    radial-gradient(circle at 100% 50%, rgba(31, 36, 48, 0.24) 0 1.5px, transparent 1.6px);
   transition: --fill 0.16s ease-out;
 }
 
@@ -2220,15 +2170,7 @@ html.pages-ready .status-bar {
   height: 0.85rem;
   border: 1px solid rgba(255, 255, 255, 0.75);
   border-radius: var(--radius-pill);
-  background:
-    var(--slider-dots),
-    linear-gradient(
-        90deg,
-        rgba(143, 191, 168, 0.95),
-        rgba(205, 230, 76, 0.9)
-      )
-      0 0 / var(--fill, 70%) 100% no-repeat,
-    rgba(255, 255, 255, 0.5);
+  background: rgba(143, 191, 168, 0.72);
   box-shadow:
     inset 0 1px 2px rgba(31, 36, 48, 0.18),
     inset 0 -1px 0 rgba(255, 255, 255, 0.75);
@@ -2241,12 +2183,7 @@ html.pages-ready .status-bar {
   margin-top: calc((0.85rem - 1.5rem) / 2 - 1px);
   border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 34% 28%,
-    #fff,
-    rgba(250, 248, 243, 0.94) 52%,
-    rgba(214, 232, 243, 0.92)
-  );
+  background: var(--color-warm-white);
   box-shadow:
     0 3px 10px rgba(31, 36, 48, 0.35),
     0 0 0 4px rgba(255, 255, 255, 0.14),
@@ -2273,16 +2210,14 @@ html.pages-ready .status-bar {
   height: 0.85rem;
   border: 1px solid rgba(255, 255, 255, 0.75);
   border-radius: var(--radius-pill);
-  background:
-    var(--slider-dots),
-    rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.5);
   box-shadow: inset 0 1px 2px rgba(31, 36, 48, 0.18);
 }
 
 .sound-slider::-moz-range-progress {
   height: 0.85rem;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, rgba(143, 191, 168, 0.95), rgba(205, 230, 76, 0.9));
+  background: rgba(143, 191, 168, 0.72);
 }
 
 .sound-slider::-moz-range-thumb {
@@ -2290,7 +2225,7 @@ html.pages-ready .status-bar {
   height: 1.35rem;
   border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #fff, rgba(250, 248, 243, 0.94) 52%, rgba(214, 232, 243, 0.92));
+  background: var(--color-warm-white);
   box-shadow:
     0 3px 10px rgba(31, 36, 48, 0.35),
     inset 0 1px 0 #fff;
@@ -2696,6 +2631,12 @@ html.is-gated .page {
     transition-duration: .45s;
   }
 
+  /* Hover expansion must not override the active section's red label. */
+  .side-nav:hover .side-nav__link.is-active .side-nav__label,
+  .side-nav:has(.side-nav__link:focus-visible) .side-nav__link.is-active .side-nav__label {
+    color: var(--color-seal);
+  }
+
   .side-nav:hover .side-nav__bar,
   .side-nav:has(.side-nav__link:focus-visible) .side-nav__bar {
     width: 1.8rem;
@@ -2720,15 +2661,7 @@ html.is-gated .page {
   z-index: 30;
   pointer-events: none;
   opacity: 0;
-  background:
-    linear-gradient(180deg, rgba(252, 165, 165, 0.41), transparent 9rem),
-    linear-gradient(90deg, rgba(253, 186, 116, 0.33), transparent 9rem),
-    linear-gradient(270deg, rgba(147, 197, 253, 0.33), transparent 9rem),
-    linear-gradient(0deg, rgba(196, 181, 253, 0.36), transparent 9rem);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(253, 186, 116, 0.25),
-    inset 0 0 2.5rem rgba(134, 239, 172, 0.16),
-    inset 0 0 7rem rgba(196, 181, 253, 0.20);
+  background: transparent;
 }
 
 html.is-about-glow .about-glow {
@@ -2765,6 +2698,46 @@ html.is-tennis-mode[data-page="home"]:has(.hero.is-about) body > .tennis-bio-sce
   visibility: visible;
   clip-path: inset(0);
   transition: clip-path var(--about-rise-duration) var(--about-rise-ease), visibility 0s;
+}
+
+html.show-home-scroll-hints[data-page="home"] .scroll-hint {
+  display: block;
+  bottom: calc(var(--status-height) + 1.5rem);
+  animation: home-scroll-hint 1.5s ease-in-out infinite;
+}
+html.show-home-scroll-hints .scroll-hint--left { left: 2rem; }
+html.show-home-scroll-hints .scroll-hint--right { right: 2rem; }
+@keyframes home-scroll-hint {
+  0%, 100% { transform: translateY(0) rotate(45deg); }
+  50% { transform: translateY(8px) rotate(45deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.show-home-scroll-hints .scroll-hint { animation: none; transform: rotate(45deg); }
+}
+
+html.pages-ready:not(.is-tennis-mode) #home .hero__name {
+  top: -8svh;
+}
+html.pages-ready[data-page="home"] .hero.is-about .about-toggle {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Anchor Bio to the button group so it cannot overlap the button. */
+.hero .hero__about { position: relative; }
+html.is-tennis-title[data-page="home"] .hero .hero__about {
+  translate: var(--tennis-about-dx, 0px) var(--tennis-about-dy, 0px);
+}
+html.is-tennis-entering[data-page="home"] .hero .hero__about {
+  translate: calc(var(--tennis-about-dx, 0px) * var(--tennis-title-progress, 0))
+    calc(var(--tennis-about-dy, 0px) * var(--tennis-title-progress, 0));
+}
+html[data-page="home"] .hero .about-toggle { translate: none !important; }
+html.pages-ready[data-page="home"] .hero .about-panel {
+  top: calc(100% + 1rem);
+  left: 50%;
+  width: min(38rem, calc(100vw - 3rem));
 }
 html.is-tennis-mode[data-page="home"]:has(.hero.is-about) .tennis-bio-scene__art {
   transform: translateY(0) scale(1);
@@ -2989,7 +2962,7 @@ html.is-tennis-mode:not([data-page="home"]) .tennis-back {
   outline-offset: 2px;
   border-radius: .2rem;
   box-shadow: inset 0 0 0 2px #fff, 0 3px 8px #26373a33;
-  background: linear-gradient(90deg,transparent 49%,#ffffff88 49%,#ffffff88 51%,transparent 51%), #c8dcef;
+  background: #c8dcef;
 }
 .tennis-score {
   position: fixed;
@@ -3029,7 +3002,7 @@ html.is-tennis-mode:not([data-page="home"]) .tennis-back {
   border-radius: 8px;
   border: 2px solid #4b5053;
   box-shadow: 0 5px 0 #191d20, 0 9px 14px #18232d35, inset 0 0 0 2px #292e31, inset 0 0 0 3px #e4e7e1;
-  background: linear-gradient(#41474a,#23282b);
+  background: #2b3033;
   color: white;
   font: 600 2.65rem var(--font-mono);
   line-height: 1;
@@ -3051,7 +3024,7 @@ html.is-tennis-mode:not([data-page="home"]) .tennis-back {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%,#edf99a,#b4d335 53%,#78951b 85%);
+  background: #b4d335;
   box-shadow: 0 1px 3px #25331e33;
   overflow: hidden;
 }
@@ -3450,9 +3423,9 @@ html.is-tennis-mode:not(.is-tennis-entering)[data-page="home"] .hero .hero__name
     color var(--about-rise-duration) var(--about-rise-ease);
 }
 html.is-tennis-mode:not(.is-tennis-entering)[data-page="home"] .hero.is-about .hero__name {
-  translate: var(--tennis-bio-title-x, 0px) var(--tennis-bio-title-y, 0px);
-  scale: 1;
-  letter-spacing: -.02em;
+  translate: var(--tennis-title-x, 0px) var(--tennis-title-y, 0px);
+  scale: var(--tennis-title-scale, 1);
+  letter-spacing: -.035em;
   color: var(--color-ink);
 }
 html.is-tennis-mode[data-page="home"] .hero .about-panel {
@@ -3479,6 +3452,36 @@ html.is-tennis-mode:not(.is-tennis-entering)[data-page="home"] .hero .about-togg
     opacity var(--about-rise-duration) var(--about-rise-ease),
     translate var(--about-rise-duration) var(--about-rise-ease);
 }
+
+/* ---------------------------------------------------------
+   Typography: exactly two global roles.
+   Display type is reserved for titles/subtitles; all other text
+   uses the body face. Weight and italics are intentionally flat.
+   --------------------------------------------------------- */
+body,
+body *,
+body *::before,
+body *::after {
+  font-family: var(--font-body) !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  font-synthesis: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.experience-card__kicker,
+.hobby-card__title,
+.coaches__title,
+.coming-card__label,
+.sound-gate__title,
+.site-shot__wiki-title {
+  font-family: var(--font-heading) !important;
+}
 html.is-tennis-mode[data-page="home"] body > .side-nav .tennis-nav-ball {
   transition:
     opacity var(--about-rise-duration) var(--about-rise-ease),
@@ -3491,6 +3494,12 @@ html.is-tennis-mode[data-page="home"]:has(.hero.is-about) body > .side-nav .tenn
     opacity var(--about-rise-duration) var(--about-rise-ease),
     visibility 0s var(--about-rise-duration);
 }
+
+/* The routed pages are fixed to the viewport, so reserve the top bar's
+   space inside each page as well as in the normal document flow. */
+html.pages-ready .page {
+  padding-top: 3.15rem;
+}
 @media (prefers-reduced-motion: reduce) {
   html.is-tennis-mode[data-page="home"] .hero .hero__name,
   html.is-tennis-mode[data-page="home"] .hero .about-panel,
@@ -3499,4 +3508,338 @@ html.is-tennis-mode[data-page="home"]:has(.hero.is-about) body > .side-nav .tenn
   html.is-tennis-mode[data-page="home"] body > .side-nav .tennis-nav-ball {
     transition: none !important;
   }
+}
+
+/* Final layout override: keep the primary navigation horizontal at the top. */
+:root {
+  --rail-space: 0;
+}
+
+body {
+  padding-top: 3.15rem;
+  padding-right: 0;
+}
+
+.side-nav.glass {
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: 0.35rem clamp(1rem, 4vw, 2rem);
+  border-radius: 0.35rem;
+  transform: none;
+  background: rgba(250, 248, 243, 0.3) !important;
+  border-color: rgba(255, 255, 255, 0.48);
+  -webkit-backdrop-filter: blur(14px) saturate(110%);
+  backdrop-filter: blur(14px) saturate(110%);
+}
+
+.side-nav.glass .side-nav__link {
+  min-width: 0;
+  min-height: 2.2rem;
+  padding: 0 0.55rem;
+}
+
+.side-nav.glass .side-nav__label {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  clip-path: none;
+  font-size: 0.76rem;
+}
+
+@media (max-width: 47.99rem) {
+  .side-nav.glass {
+    gap: 0.2rem;
+    padding-inline: 0.5rem;
+  }
+
+  .side-nav.glass .side-nav__link {
+    min-height: 2.75rem;
+    padding-inline: 0.35rem;
+  }
+
+  .side-nav.glass .side-nav__label {
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* Keep the top bar thin even while it is hovered or focused. */
+.side-nav.glass:hover,
+.side-nav.glass:has(.side-nav__link:focus-visible) {
+  padding: 0.35rem clamp(1rem, 4vw, 2rem);
+}
+
+.side-nav.glass:hover .side-nav__label,
+.side-nav.glass:has(.side-nav__link:focus-visible) .side-nav__label {
+  font-size: 0.76rem;
+}
+
+/* The sister link sits inside the hero, directly below the top bar. */
+.sis-note {
+  top: 0.5rem;
+  z-index: 5;
+  padding: 0;
+  border: 0;
+  border-radius: 0 !important;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+
+/* Controls can be softly rounded without turning the content panels into pills. */
+button,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+.sound-btn {
+  border-radius: 0.35rem !important;
+}
+
+/* Simple glass: smooth native blur, neutral tint, and a quiet edge. */
+.glass:not(.section .card),
+.sound-panel,
+.sound-gate__card,
+.status-bar {
+  background: rgba(250, 248, 243, 0.24) !important;
+  border-color: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(112%) !important;
+  backdrop-filter: blur(16px) saturate(112%) !important;
+}
+
+.side-nav.glass {
+  background: rgba(250, 248, 243, 0.13) !important;
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.28),
+    0 3px 16px rgba(31, 36, 48, 0.08) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(116%) !important;
+  backdrop-filter: blur(5px) saturate(116%) !important;
+}
+
+.side-nav.glass::before,
+.side-nav.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.side-nav.glass::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.38),
+    rgba(255, 255, 255, 0.12) 24%,
+    transparent 54%,
+    rgba(224, 233, 231, 0.12)
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+}
+
+.side-nav.glass::after {
+  background: linear-gradient(
+    108deg,
+    transparent 37%,
+    rgba(255, 255, 255, 0.03) 43%,
+    rgba(255, 255, 255, 0.48) 49%,
+    rgba(255, 255, 255, 0.08) 55%,
+    transparent 62%
+  );
+  background-size: 240% 100%;
+  background-position: -140% 0;
+  animation: nav-glass-sheen 8s ease-in-out infinite;
+}
+
+.side-nav.glass .side-nav__link {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes nav-glass-sheen {
+  0%, 14% { background-position: -140% 0; opacity: 0; }
+  28% { opacity: 0.85; }
+  68% { background-position: 140% 0; opacity: 0.75; }
+  82%, 100% { background-position: 140% 0; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-nav.glass::after {
+    animation: none;
+    background-position: 0 0;
+    opacity: 0.2;
+  }
+}
+
+.section .card.glass {
+  background: rgba(250, 248, 243, 0.16) !important;
+  border-radius: 0.35rem !important;
+  -webkit-backdrop-filter: blur(1.2px) saturate(108%) !important;
+  backdrop-filter: blur(1.2px) saturate(108%) !important;
+}
+
+.status-bar {
+  border-top: 1px solid var(--color-seal) !important;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass:not(.section .card),
+  .sound-panel,
+  .sound-gate__card,
+  .status-bar {
+    background: rgba(250, 248, 243, 0.88) !important;
+  }
+
+  .section .card.glass {
+    background: rgba(250, 248, 243, 0.9) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass:not(.section .card),
+  .sound-panel,
+  .sound-gate__card,
+  .status-bar,
+  .section .card.glass {
+    background: rgba(250, 248, 243, 0.92) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+.sound-gate {
+  background: rgba(250, 248, 243, 0.32);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sound-gate {
+    background: rgba(250, 248, 243, 0.92);
+  }
+}
+
+.hero.is-about .about-panel {
+  left: 50%;
+  text-align: left;
+}
+
+.hero .about-panel {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Bio opens below the title, with a top-down wipe in both modes. */
+html.pages-ready[data-page="home"] .hero.is-about .hero__name {
+  transform: none;
+}
+html.is-tennis-mode[data-page="home"] .hero.is-about .hero__name {
+  translate: var(--tennis-title-x, 0px) var(--tennis-title-y, 0px);
+  scale: var(--tennis-title-scale, 1);
+}
+html.pages-ready[data-page="home"] .hero .about-panel {
+  left: 50%;
+  top: 0;
+  width: min(38rem, calc(100vw - 3rem));
+  opacity: 1;
+  transform: translateX(-50%) !important;
+  translate: none !important;
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition: clip-path .16s var(--ease-out), visibility 0s .16s;
+}
+html.pages-ready[data-page="home"] .hero.is-about .about-panel {
+  clip-path: inset(0);
+  visibility: visible;
+  transition: clip-path .24s var(--ease-out), visibility 0s;
+}
+
+/* Bio belongs to Home even when the active section changes on scroll. */
+html.pages-ready:not([data-page="home"]) #home .about-panel {
+  visibility: hidden !important;
+  pointer-events: none;
+  clip-path: inset(100% 0 0);
+  transition: none !important;
+}
+
+/* A ready title has one position animation. The entrance keyframe also
+   transforms it, so it must not run alongside the Tennis Mode flight. */
+html.pages-ready #home .hero__name {
+  animation: none;
+}
+html.is-tennis-entering[data-page="home"] #home .hero__name {
+  transform: none;
+  transition: none;
+}
+html.pages-ready:not(.is-tennis-mode) #home .hero__about {
+  top: -5svh;
+}
+#experience { padding-top: clamp(5rem, 12svh, 9rem); }
+
+/* Cards settle in their layout position without pointer-driven tilt. */
+@media (prefers-reduced-motion: no-preference) {
+  .page .card { transform: none; }
+  .reveal, .reveal.is-visible,
+  .hobby-card.fade-up, .hobby-card.fade-up.is-visible,
+  .fade-up .hobby-facts li, .fade-up.is-visible .hobby-facts li {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.pages-ready[data-page="home"] .hero .about-panel,
+  html.pages-ready[data-page="home"] .hero.is-about .about-panel { transition: none; }
+}
+
+/* Opening Bio leaves the background in its current position. */
+html[data-page="home"]:has(.hero.is-about) body > .ink-scape {
+  translate: none;
+  scale: none;
+}
+html.is-tennis-mode[data-page="home"]:has(.hero.is-about) body > .tennis-back {
+  translate: none;
+}
+
+html.is-tennis-mode:not(.is-tennis-entering)[data-page="home"] body > .tennis-back {
+  opacity: var(--court-home-opacity, 1);
+  transition: none;
+}
+html.is-tennis-mode[data-page="home"]:has(.hero.is-about) body > .tennis-bio-scene {
+  visibility: hidden;
+  clip-path: inset(100% 0 0);
+  transition: none;
+}
+
+html.is-tennis-mode:not(.is-court-home-scene) .tennis-score {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, calc(-100% - 120px));
+  transition: transform .75s cubic-bezier(.4,0,.2,1);
+}
+html.is-tennis-mode.is-court-home-scene .tennis-score {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, var(--score-y, 0px)) rotate(var(--score-angle, 0deg));
+  transition: transform .75s cubic-bezier(.4,0,.2,1);
+}
+html.is-tennis-mode.is-tennis-entering .tennis-score { transition: none; }
+html.is-tennis-mode[data-page="home"]:has(.hero.is-about) .tennis-score {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, calc(-100% - 120px));
+  transition: transform .75s cubic-bezier(.4,0,.2,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.is-tennis-mode:not(.is-court-home-scene) .tennis-score,
+  html.is-tennis-mode.is-court-home-scene .tennis-score,
+  html.is-tennis-mode[data-page="home"]:has(.hero.is-about) .tennis-score { transition: none; }
 }
